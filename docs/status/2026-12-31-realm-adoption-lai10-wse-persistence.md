@@ -36,7 +36,20 @@ QPE, NBDE, LWE, OIE, LAE, CAPE) belong to the other agents' sections and are not
 |---|---|---|---|
 | Treasure Cove (`treasure-rush-cove`) | Adopted and wired (generic), inert while the flag is off | No region-specific call; generic region play path. Reference tests run with the flag on and off: `game_sessions/tests/test_wse_treasure_cove.py`. Design: `docs/status/2026-12-17-nge-wse-treasure-cove-reference.md` | One authored checkpoint, `cove-landing` (`regions/treasure_rush_seed.py`), so a restore always lands at the entry until more spawn points are authored |
 | Firepeak (`firepeak-volcano`, `firepeak-heart`) | Available, generic, not realm-applied | One spawn point each: `base-camp` (`regions/firepeak_seed.py:436`) and the heart's `SPAWN_ID` (`firepeak_heart_seed.py:179`). Only WSE test: `test_wse.py:446` (Heart unlocks only after `FIREPEAK_VOLCANO_AWAKENED`) | No Firepeak test for checkpoint or Start Over with the flag on |
-| North Pole | Available, generic, not realm-applied | One spawn point, `np-cp-landing` (`regions/north_pole_layout.py:54`, seeded `north_pole_seed.py:265`). `wse.py` docstring lists it as a published region | The 11 engine checkpoints (`north_pole_layout.py` `checkpoint_list`, scene `gameplay.checkpoints`) are client-side and are not `SpawnPoint` rows, so saving one through WSE would be rejected as `unknown_checkpoint`. No North Pole test with the flag on. Not verified whether the client tries to save them |
+| North Pole | Available, generic, not realm-applied | One spawn point, `np-cp-landing` (`regions/north_pole_layout.py:54`, seeded `north_pole_seed.py:265`). `wse.py` docstring lists it as a published region | The 11 engine checkpoints are client-side and are not `SpawnPoint` rows (list below), so saving one through WSE would be rejected as `unknown_checkpoint`. No North Pole test with the flag on |
+
+The 11 engine checkpoints come from `checkpoint_list()` (`north_pole_layout.py:2106`): nine zone
+checkpoints from `_zone_checkpoints()` (`:1919`), `np-cp-landing` (`:1921`), `np-cp-workshop`
+(`:1923`), `np-cp-forest` (`:1931`), `np-cp-lake` (`:1939`), `np-cp-stables` (`:1947`),
+`np-cp-gingerbread` (`:1955`), `np-cp-mountain` (`:1963`), `np-cp-observatory` (`:1971`) and
+`np-cp-finale` (`:1979`), plus two lake banks from `LAKE_BANKS` (`:2072`), `np-course-cp-lake-east`
+and `np-course-cp-lake-island`. Only `np-cp-landing` is also a `SpawnPoint`.
+
+Does the client try to save them? Reviewed by LAI-14: `useRegionVisit.tsx:58-61`
+(`react/src/features/island-map/three/extensions/regionPlay/`) saves only `PlayerEnteredZone`
+zone ids that start with `<regionId>:`, and a refused save is dropped quietly. North Pole ids have
+no region prefix (`np-cp-*`), so the client most likely never attempts them. Which zone ids North
+Pole emits is not verified.
 
 No engine is forced where there is no use case. North Pole's in-scene checkpoints work today without
 the server. Making them resumable through WSE means authoring `SpawnPoint` rows or a new decision
@@ -102,8 +115,11 @@ the server. Making them resumable through WSE means authoring `SpawnPoint` rows 
    three age bands with no cross-region gate found.
 6. `docs/NORTH_POLE_2_ENGINE_REQUIREMENTS.md` (Proposed, 2026-11-30) has no WSE, persistence or
    rollback content, so North Pole's persistence is described here from code only.
-7. Status files still describe the WSE branch as not merged (`docs/status/2026-12-16-nge-wse-world-state-engine.md`)
-   while the code is on `main`; ADR-087 state should be confirmed by LAI-14.
+7. ADR-087 is still "Proposed" in `docs/DECISIONS.md` (registry line 112, text at line 5502) although
+   the WSE code is on `main`, and the status file `docs/status/2026-12-16-nge-wse-world-state-engine.md`
+   still says "NOT merged". This is an owner and ADR item, not a defect of this document.
 
 No security, child-privacy, data-deletion or production-readiness defect was found. Items 3 and 4
-are decisions, not defects.
+are owner decisions, not defects: (A) North Pole's in-scene checkpoints stay client-side, or are
+authored as server `SpawnPoint` rows (the same question in smaller form for Firepeak and Treasure
+Cove); (B) a world reset path, recommended out of scope.
