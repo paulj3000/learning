@@ -1,6 +1,6 @@
 # My Living Island: local Owner QA setup (draft, in progress)
 
-Status: Draft. Local QA only. Not production, not merged to `main`, no deployed flag. Written by
+Status: Draft. Local QA only. Merged to `main`; not released; no deployed flag. Written by
 LAI-10; the screens and the placeholder lighthouse are LAI-11's and LAI-14's, so those rows are
 marked "to be confirmed" until their heads settle. Nothing here enables a flag anywhere but your
 own machine. Do not claim Owner QA passed from this note.
@@ -14,13 +14,12 @@ stars or any other progress (decisions D1 to D15 in `OWNER_DECISIONS.md`).
 
 ## 2. Build the local stack (the branch under test)
 
-Use the integration branch plus the open My Living Island PRs the manager names as the QA set
-(heads are announced in the manager's message, not recorded here, so this note does not go stale).
+Check out `main` (the whole My Living Island Phase 1 stack is merged there).
 
 ```bash
 make up                         # local PostgreSQL on 127.0.0.1:5432 (Makefile target `up`, checked)
-# server flag and client flag, both off by default
-export LAI_MY_ISLAND_ENABLED=true
+# The server flag is ON by default in code (owner decision 2026-12-31); set LAI_MY_ISLAND_ENABLED=false to turn it off.
+# The client flag is read as in react/src/features/my-island/config.ts (off unless 'true' until the web default PR lands).
 export VITE_LAI_MY_ISLAND_ENABLED=true
 cd lai && python manage.py migrate
 python manage.py seed_my_island            # dry run: says what it would do
@@ -30,8 +29,9 @@ make runserver                  # Django on 127.0.0.1:8010 (DJANGO_DEV_PORT, Mak
 make web                        # Vite on 5183 (VITE_DEV_PORT), proxying /api
 ```
 
-`seed_my_island` is excluded from `seed_all` on purpose (flag-off, local only). Unset both flags
-and the feature disappears: no link, every island route answers 404 after sign-in.
+`seed_my_island` is excluded from `seed_all` on purpose (flag-off, local only). Set the server flag to `false`
+and the client flag to anything but on, and the feature disappears: no link, every island route
+answers 404 after sign-in. With no seeded template the snapshot is 404 as well.
 
 ## 3. Get a child who qualifies
 
@@ -49,18 +49,18 @@ Builder Bay, Treasure Cove). A child who has not finished it sees the lighthouse
 | Parent clears all quests for the child (`DELETE .../quests/`) | Selection removed, lighthouse `undeveloped`; finishing the quest again shows `ready`, not the old choice |
 | Score reset only (`DELETE .../scoring/`) | Island, quest and world change untouched |
 | Another family's child, or an unknown child id | The same 404 as a sibling |
-| Both flags off | Island routes 404; nothing in the child home |
+| Both flags explicitly off | Island routes 404; nothing in the child home |
 | Child may change appearance (parent setting, default off) | Turning it on needs a recent sign-in; a child session cannot change the setting |
 
 ## 5. Screens, 3D scene and the lighthouse model (to be confirmed by LAI-11 and LAI-14)
 
 - Where the entry is: a **My Island** section on the child home (Welcome Harbor) behind the client
-  flag. Exact label and position: LAI-11 fills this in once #680 is on the branch.
+  flag. The scene (#680) is merged; the exact label and position depend on LAI-11's wiring PR (#696) and the web flag, which are still open. To be confirmed once they merge.
 - The island scene and its exit ("Back to Welcome Harbor"): to be confirmed.
 - **Placeholder lighthouse:** the model you will see is an original placeholder, labelled as such
   and project-owned. Per the owner's acceptance it stays in production builds, served but never
   rendered to a child, until the production model replaces it. Provenance record:
-  `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md` (on PR #680 until it is merged).
+  `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md`.
 - **Production lighthouse:** supplied by the owner. The intake checklist (format, budget, licence
   evidence, how the placeholder is removed) is a separate short doc owned by LAI-11 and LAI-14.
 
