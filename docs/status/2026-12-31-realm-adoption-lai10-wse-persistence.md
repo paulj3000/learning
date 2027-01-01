@@ -15,14 +15,14 @@ QPE, NBDE, LWE, OIE, LAE, CAPE) belong to the other agents' sections and are not
 - Read port: `lai/apps/game_sessions/wse.py`. Read only ("no second progress model, no new table").
   Child route: `wse_views.py`, `GET children/<id>/scenes/<scene>/checkpoint/`.
 - Writes exist only in `lai/apps/game_sessions/play.py`: `save_region_checkpoint` (~725) and
-  `start_over_region_session` (~759). Both call `_require_wse()` and raise `WseDisabled` (404) when off.
+  `start_over_region_session` (~759). Both call `_require_wse()` and raise `WseDisabled` (404) if reached with the flag off, but the view only reaches them when the flag is on (below).
   Routes: `play_views.py` (`WSE_ACTIONS = ("checkpoint", "start-over")`). Client:
   `react/src/api/play/playApi.ts` `saveRegionCheckpoint`, used by
   `react/src/features/region-play/useRegionPlay.ts`.
 - Flag: `LAI_WSE_ENABLED = env_bool("LAI_WSE_ENABLED", False)`, `lai/config/settings/base.py:510`.
   Default OFF. Pinned by `game_sessions/tests/test_nge_flag_off_defaults.py` and
   `core/tests/test_ds9_production_independence.py`.
-- Flag off: checkpoint reads answer `source="FALLBACK"` with today's values, write routes 404, and
+- Flag off: checkpoint reads answer `source="FALLBACK"` with today's values, the `checkpoint` and `start-over` actions are not WSE routes (`play_views.py:174` takes the WSE branch only when the flag is on), so they fall through to the old lifecycle action route: 400 with a body, 409 `invalid_transition` with an empty body, nothing changed (pinned by `test_wse.py:143`), and
   the region session body carries no `checkpointId`, `actions` or `checkpoints`.
 - Storage, no WSE migration (ADR-087): `AdventureSession.checkpoint_id` (`game_sessions/models.py`,
   migration `0011_adventure_attempt_lifecycle`), `progression.WorldState.last_checkpoint_id`, and
