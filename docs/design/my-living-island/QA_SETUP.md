@@ -58,11 +58,11 @@ Builder Bay, Treasure Cove). A child who has not finished it sees the lighthouse
 - Where the entry is: a **My Island** section on the child home (Welcome Harbor) behind the client
   flag. The scene (#680), the snapshot fetch (#696) and the web default (#699) are merged; the link reads "Visit My Island" and goes to `/island/<childId>/explore/my-island`. Not yet seen in a browser.
 - The island scene and its exit ("Back to Welcome Harbor"): to be confirmed.
-- **Placeholder lighthouse:** the placeholder is an original model, labelled as such and
-  project-owned. It is served but not rendered in any build today, so you will not see it; what you
-  see on a built site is the site state. Per the owner's acceptance it stays in production builds,
-  served but never rendered to a child, until the production model replaces it. Provenance record:
-  `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md`.
+- **Placeholder lighthouse:** an original, project-owned model marked as a placeholder. It is served in
+  every build. On a production build (`vite build`) it is never rendered. On the local dev server
+  (`make web`), which is what this QA uses, a child whose lighthouse is built sees it
+  (`placeholderAllowed` in `react/src/features/my-island/islandSlotsScene.ts`). The LOW quality setting skips the model. Not yet seen in a
+  browser. Provenance record: `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md`.
 - **Production lighthouse:** supplied by the owner. The intake checklist (format, budget, licence
   evidence, how the placeholder is removed) is a separate short doc owned by LAI-11 and LAI-14.
 
