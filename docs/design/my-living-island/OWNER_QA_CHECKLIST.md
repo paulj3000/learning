@@ -17,9 +17,11 @@ qualifying child. **None of the browser steps has been run by anyone**: the wiri
 reading code and running unit tests, not in a browser, and CI's End-to-end job does not cover the island. Until a browser run happens
 the on-screen behaviour is UNVERIFIED, and a step you cannot run is Blocked, not Fail.
 
-**Read before QA05 to QA08.** The lighthouse model is the D5 placeholder, which is served but never rendered to a child in any build.
-What a child sees on a built lighthouse site is therefore the site state, not a model; write down what you see and do not record a
-missing lighthouse model as a defect of the flow. (I have not seen the scene in a browser, so I cannot say what it looks like.)
+**Read before QA05 to QA08.** The lighthouse model is the D5 placeholder. It is served in every build. On the local dev server
+(`make web`, the owner's local QA flow) a child whose lighthouse is built sees it; on a production build (`vite build`) it is never
+rendered, and the site shows only its built state. The LOW quality setting skips the model. The rule is `placeholderAllowed`
+(`react/src/features/my-island/islandSlotsScene.ts`). I have not seen the scene in a browser, so what it looks like is UNVERIFIED: write
+down what you see.
 
 ## Record for every run (spec 14.1)
 Result (Pass / Fail / Blocked) | exact main or QA commit SHA | feature-flag configuration | device | defect ticket.
@@ -46,7 +48,7 @@ environment, two children in one family plus a second family for MLI-QA09. No pr
 | Check | Steps | Expected | Result | SHA | Flag | Device | Ticket |
 |---|---|---|---|---|---|---|---|
 | Quiet errors | During QA03 and QA06 keep the browser's network panel open; with a child who has no island content and with one who has | A failed island request (404 with no seeded content, or a refused choice) shows the child nothing alarming: the plain template or the spec's refusal message, no error page, no raw text | | | | | |
-| Checkpoint 409 | Same sitting: look for a request that saves a checkpoint for the island (`my-island:spawn-dock`) | None is expected from the client. If one appears and the server answers 409 `unknown_checkpoint`, the child sees nothing and play continues. Record it either way | | | | | |
+| Checkpoint 409 | Same sitting: look for a request that saves a checkpoint for the island (`my-island:spawn-dock`) | None is expected from the client. If one appears, it is refused and changes nothing: with WSE off (the default) the save answers 400, or 409 `invalid_transition` with an empty body, and 409 `unknown_checkpoint` appears only with `LAI_WSE_ENABLED` on. The island does not use this route (its checkpoint goes through PATCH `world-state/`). Record it either way | | | | | |
 
 ## Criteria with no owner step (evidence the owner reads, not tests the owner runs)
 | Spec 14 criterion | Evidence required | Who |
