@@ -9,6 +9,8 @@ clear erases the selection; D10: ADR-100 reserved). **What can run today:** the 
 (eligibility, choose, reset, erasure, isolation, flag off). **What cannot run until the scene reads the server snapshot
 (LAI-11's pending PR; the scene fetch is still absent on `main` 9e00f18a):** the on-screen parts of QA02 to QA07, QA10 and QA12. Mark those Blocked, not Fail.
 
+**Snapshot fetch wiring (#696):** its browser-level behaviour (the island drawn from the snapshot, the plain template when the fetch fails, touch and keyboard) has NOT been run in any browser: UNVERIFIED until a browser run happens. The spec idea is in `docs/status/2026-12-31-mli-06-snapshot-wiring.md`.
+
 ## Record for every run (spec 14.1)
 Result (Pass / Fail / Blocked) | exact main or QA commit SHA | feature-flag configuration | device | defect ticket.
 Setup rule (same as the consolidated checklist): the owner's own local database and servers, a flag-on QA
