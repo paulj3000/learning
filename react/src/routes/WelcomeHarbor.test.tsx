@@ -244,6 +244,67 @@ describe('WelcomeHarbor (AP-02, AP-03; Django is the only backend)', () => {
   });
 });
 
+describe('My Island entry on the child homepage (MLI-06, D7)', () => {
+  it('draws nothing for My Island while the flag is off, and the rest of the page is unchanged', async () => {
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'false');
+    const { container } = renderHome();
+    await screen.findByRole('link', { name: 'Explore the Realms' });
+    expect(screen.queryByText(/my island/i)).toBeNull();
+    expect(container.querySelector('[data-portal="my-island-entry"]')).toBeNull();
+    // Every existing tile is still there, in the same order, with the same links.
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('/island/child-1/realms');
+  });
+
+  it('shows one link to the generic island route when the flag is on', async () => {
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'true');
+    renderHome();
+    const link = await screen.findByRole('link', { name: 'Visit My Island' });
+    expect(link.getAttribute('href')).toBe('/island/child-1/explore/my-island');
+    expect(screen.getAllByRole('link', { name: /my island/i })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: /my island/i })).toBeTruthy();
+  });
+
+  it.each(['false'])('stays off for %j', async (value) => {
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', value);
+    renderHome();
+    await screen.findByRole('link', { name: 'Explore the Realms' });
+    expect(screen.queryByRole('link', { name: 'Visit My Island' })).toBeNull();
+  });
+
+  it('is on by default, when the flag is unset or empty', async () => {
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', '');
+    renderHome();
+    expect(await screen.findByRole('link', { name: 'Visit My Island' })).toBeTruthy();
+  });
+
+  it.each(['FALSE', '0', 'no', ' false'])(
+    'is still on for %j (only the exact string false turns it off)',
+    async (value) => {
+      vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', value);
+      renderHome();
+      expect(await screen.findByRole('link', { name: 'Visit My Island' })).toBeTruthy();
+    },
+  );
+
+  it('adds nothing but the entry: the flag-on page has the flag-off links plus one', async () => {
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'false');
+    const off = renderHome();
+    await screen.findByRole('link', { name: 'Explore the Realms' });
+    const offHrefs = [...off.container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    off.unmount();
+    cleanup();
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'true');
+    const on = renderHome();
+    await screen.findByRole('link', { name: 'Visit My Island' });
+    const onHrefs = [...on.container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(onHrefs.filter((href) => !offHrefs.includes(href))).toEqual([
+      '/island/child-1/explore/my-island',
+    ]);
+    expect(offHrefs.every((href) => onHrefs.includes(href))).toBe(true);
+  });
+});
+
 describe('Welcome Harbor identity and entry (LAI-NAV-04, owner decision D1)', () => {
   it('offers the 3D harbor as the primary entry for a Pathfinder', async () => {
     renderHome();

@@ -24,6 +24,7 @@ import {
 import { portalPath } from '../../../portal/exit/adventureRoutes';
 import { LOCATION_WORLD_ROUTE, locationWorldPath } from './locationWorldPath';
 import { manifestWalkability } from './manifestWalkability';
+import { MY_ISLAND_ENABLED } from '../../../my-island/config';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
 import { threeNavigationHref } from './navigationTarget';
 import { portalRegistry } from '../../../portal/destinations/portalRegistry';
@@ -99,6 +100,8 @@ describe('portal gate over every shipped 3D manifest (NAV-ENGINE-04)', () => {
         ['place-page:storykeeper-castle', ['altNav:locations/storykeeper-castle']],
         ['place-page:wonderwild-forest', ['altNav:locations/wonderwild-forest']],
         ['route:locations.castle-writing-room.write', ['locations/castle-writing-room/write']],
+        // My Island's one exit (MLI-06) is a portal only in a build with the island on.
+        ...(MY_ISLAND_ENABLED ? [['route:world', ['altNav:world']]] : []),
       ].sort(),
     );
   });

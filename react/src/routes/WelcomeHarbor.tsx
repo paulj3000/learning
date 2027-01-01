@@ -16,6 +16,8 @@ import type { ChildProfile } from '../features/child-profile/api';
 import { AvatarCustomizer } from '../features/characters/AvatarCustomizer';
 import { AvatarPreviewHost } from '../features/characters/AvatarPreviewHost';
 import { readCaeEnabled, type CaeEnv } from '../features/npc-manager/api/caeConfig';
+import { readMyIslandEnabled, type MyIslandEnv } from '../features/my-island/config';
+import { MyIslandEntry } from '../features/my-island/MyIslandEntry';
 
 /** The harbor page's primary entry into the 3D harbor (owner decision D1). */
 export const WALK_HARBOR_LABEL = 'Walk the harbor and fix the bridge';
@@ -232,6 +234,11 @@ export function WelcomeHarbor() {
           <Link to={realmExplorerPath(childId)}>Explore the Realms</Link>
         </PortalButton>
       </section>
+
+      {/* MLI-06 (D7): My Island, only in a build with the flag on. Off draws nothing at all. */}
+      {readMyIslandEnabled(import.meta.env as MyIslandEnv) ? (
+        <MyIslandEntry childId={childId} />
+      ) : null}
 
       <section
         aria-labelledby="more-to-explore-heading"

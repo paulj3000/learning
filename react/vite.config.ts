@@ -66,6 +66,13 @@ export default defineConfig(({ mode, command }) => {
   }
 
   return {
+    // My Island is on by default in a build (MLI web flag). The shipped-content suites (content
+    // export, portal gate, scene asset index, manifests) describe the base world, so a unit-test
+    // run has it off unless the shell sets it; My Island tests name the flag they need.
+    define:
+      mode === 'test' && !process.env.VITE_LAI_MY_ISLAND_ENABLED
+        ? { 'import.meta.env.VITE_LAI_MY_ISLAND_ENABLED': JSON.stringify('false') }
+        : {},
     // Tailwind only compiles CSS that imports it: src/features/admin/admin.css (ADR-023)
     // and src/features/portal/portal.css (ADR-052).
     plugins: [react(), tailwindcss(), laiDevDiagnostics(env, cognitoSource)],

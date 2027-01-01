@@ -140,6 +140,7 @@ a new `seed_*`, `publish_*`, `ensure_*`, `import_*`, `backfill_*`, `add_*`, `loa
 | `add_pip_pirate_variant` | Needs the owner's model file (--file); a one-off. |
 | `backfill_castle_keepsakes` | Writes child progress records; an operator decision (--apply). |
 | `backfill_bridge_repairs` | Writes child progress records; an operator decision (--apply). |
+| `seed_my_island` | Flag-off, local only; dry run unless --apply. |
 
 ## Migrations that carry data
 
