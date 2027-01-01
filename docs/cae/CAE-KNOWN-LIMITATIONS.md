@@ -1,11 +1,11 @@
 # CAE known limitations
 
-Owner LAI-09. Status: draft, written 2026-12-31 against main plus the open draft PRs noted. A list of
+Owner LAI-09. Status: draft, written 2026-12-31 and re-checked 2027-01-01 against main dc4c2f21. A list of
 what CAE does not do or has not been shown to do. Each item names where it was read. This is not an
 acceptance document: CAE is not Integration Complete, not Owner QA Passed and has no Finn acceptance.
-The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR #648, not merged).
+The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (merged).
 
-**Pending merge:** items 4, 14 and 17 describe work in open draft PRs (#635, #640, #647); they are marked *pending merge* and are not on main until those merge. Items 5 and 19 describe GitHub PR #609, which is merged.
+GitHub PRs #609, #630, #635, #640, #645, #647, #648 and #649 are merged into main; nothing below depends on an unmerged PR.
 
 ## Assets and rights
 
@@ -16,13 +16,13 @@ The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR 
 2. **The six player avatars (FOX, OWL, OTTER, DRAGON, ROBOT, MERMAID) have no model on record.** The
    avatar status defaults to DRAFT (`avatars/models.py`) and the provenance register lists no model for
    any of them. Whether the six rows exist in a particular database was not checked. No CC0 source was
-   verified for any of them (`AVATAR-SOURCING-BRIEF.md`, draft PR #645, pending merge).
+   verified for any of them (`AVATAR-SOURCING-BRIEF.md`, merged in PR #645).
 3. **The shared reference clip library is a development fixture**, byte-pinned like Ada and Bo.
 
 ## Scope of the first release
 
-4. **Players cannot use `sit`, `climb`, `swim` or `pickup`.** *(pending merge)* The NPC list gains
-   them in draft PR #635 (on main it still has 13 states); the player animation map does not.
+4. **Players cannot use `sit`, `climb`, `swim` or `pickup`.** The NPC list gained
+   them in PR #635 (18 states, `characters/vocabulary.py`); the player animation map does not.
 5. **Only three NPCs have a CAE look** (Pirate Pip, Keeper Quill, Professor Orion),
    and only locally (`seed_npc_cae_looks`, merged in PR #609; it refuses outside local development). Welcome Harbor Pip, Bolt, Harbor Master and Professor Ticktock are legacy and
    belong to the NPC placement work (`CAE-NPC-MIGRATION-MATRIX.md`).
@@ -52,7 +52,7 @@ The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR 
 14. **No real-GPU, tablet or browser evidence.** Measurements so far (draw calls, triangles, leak
     cycle) were taken on software WebGL (SwiftShader). Frame times there are CPU time, not GPU frame
     rates. The 8 MB texture budget was never exercised because the fixtures have no image textures.
-    The procedure to close this is `CAE-GPU-TABLET-QA-PROCEDURE.md` (draft PR #640, *pending merge*).
+    The procedure to close this is `CAE-GPU-TABLET-QA-PROCEDURE.md` (merged in PR #640).
 15. **The acceptance suites and a combined integrated run** have not been done on one head (LAI-13).
 16. **The Owner QA checklist is draft** and the owner has not walked CAE.
 
@@ -61,7 +61,7 @@ The precise blocker list is `docs/status/cae/CAE-INTEGRATION-GAPS.md` (draft PR 
 17. With `LAI_CAE_ENABLED` off, CAE routes answer 404 and the NPC snapshot and avatar answer are
     unchanged: `test_flag_off_the_snapshot_is_exactly_what_it_was` and
     `test_the_avatar_answer_is_unchanged_when_cae_is_off` are on main and check that no `appearance` key
-    appears; the byte-identical tests are in draft PR #647 *(pending merge)*. Turning it on
+    appears; the byte-identical tests (`test_flag_off_the_snapshot_is_byte_identical_to_a_variant_with_no_appearance`, `test_flag_off_the_avatar_answer_is_byte_identical_with_cae_data_saved`) are also on main (PR #647). Turning it on
     is the owner's decision.
 18. A child session can change its look only while the parent's per-child switch is on (default off);
     otherwise it gets 403 "Ask a grown-up to turn this on." and the picker shows nothing.

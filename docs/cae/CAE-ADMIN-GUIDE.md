@@ -75,11 +75,10 @@ while you were editing, so nothing was saved".
 
 ## Roll back versus swap back
 
-Roll back stops one item now. The **Swap back** action (GitHub draft PR #630, not merged at the time of
-writing) republishes an earlier approved item and rolls back the published one in one step: select
+Roll back stops one item now. The **Swap back** action (GitHub PR #630, merged) republishes an earlier approved item and rolls back the published one in one step: select
 exactly two rows, the published one and the approved one to put back. It uses the same service, the same
-permission and readiness checks, and leaves two audited events; a refusal changes nothing. Until #630 is
-merged use Roll back, then Publish.
+permission and readiness checks, and leaves two audited events; a refusal changes nothing. Roll back then Publish
+still works for one item.
 
 ## Assigning a look to an NPC or a player avatar
 
