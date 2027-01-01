@@ -62,6 +62,11 @@ CHILD_SESSION_ROUTES: dict[str, frozenset[str]] = {
     f"{_CHILD}islands/": _READ,
     f"{_CHILD}regions/": _READ,
     f"{_CHILD}inventory/": _READ,
+    f"{_CHILD}island/": _READ,  # My Living Island snapshot (MLI-03); 404 unless the flag is on
+    # MLI-05: a child may choose or reset a look only while the parent switch is on (read from the
+    # database at write time). The parent's switch route, `island/settings/`, is not here.
+    f"{_CHILD}island/slots/<slug:slot_id>/": frozenset({"PUT"}),
+    f"{_CHILD}island/appearance/reset/": frozenset({"POST"}),
     f"{_CHILD}progress/": _READ,
     f"{_CHILD}availability/": _READ,
     f"{_CHILD}adventure-actions/": _READ,

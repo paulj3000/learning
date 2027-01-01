@@ -72,8 +72,31 @@ class QuestListView(ChildScopedAPIView):
         return Response({"quests": [quest_body(row) for row in rows]})
 
     def delete(self, request, child_id):
-        self.scoped(QuestProgress.objects).delete()
+        # D6 (owner, 2026-12-31): the parent's quest clear is the explicit erasure event, so an
+        # island selection built on the erased progress goes in the same transaction. Not flag
+        # gated. If the island cannot judge a stored rule, the whole clear rolls back (the quest
+        # rows stay) and the caller gets a safe, retryable refusal that names no slot or rule.
+        from apps.personal_island.erasure_rule import (
+            IslandConfigurationError,
+            remove_unqualified_selections,
+        )
+
+        try:
+            with transaction.atomic():
+                self.scoped(QuestProgress.objects).delete()
+                remove_unqualified_selections(self.child)
+        except IslandConfigurationError:
+            raise _island_unavailable() from None
         return Response(status=204)
+
+
+def _island_unavailable() -> APIException:
+    error = type(
+        "IslandConfigurationRefusal",
+        (APIException,),
+        {"status_code": 503, "default_code": "island_configuration_error"},
+    )
+    return error("Your changes were not made. Please try again later.")
 
 
 def _same_state(progress: QuestProgress, data: dict) -> bool:

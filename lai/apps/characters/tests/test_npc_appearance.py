@@ -2,6 +2,8 @@
 release snapshot (flag on); everything else is exactly as before (flag off, no appearance,
 unpublished appearance, tampered rig, locked default part)."""
 
+import json
+
 import pytest
 
 from apps.characters import publishing
@@ -76,6 +78,15 @@ def test_flag_on_the_snapshot_names_the_rig_and_the_free_default_parts(world, se
 def test_flag_off_the_snapshot_is_exactly_what_it_was(world, settings):
     settings.LAI_CAE_ENABLED = False
     assert "appearance" not in snapshot_of(world["variant"])
+
+
+def test_flag_off_the_snapshot_is_byte_identical_to_a_variant_with_no_appearance(world, settings):
+    """Not just "no appearance key": the whole served document is the same bytes as before CAE."""
+    settings.LAI_CAE_ENABLED = False
+    with_look = json.dumps(snapshot_of(world["variant"]), sort_keys=True, default=str)
+    NpcModelVariant.objects.filter(pk=world["variant"].pk).update(appearance=None)
+    without = json.dumps(snapshot_of(world["variant"]), sort_keys=True, default=str)
+    assert with_look == without
 
 
 def test_a_variant_without_an_appearance_is_unchanged(world, settings):
