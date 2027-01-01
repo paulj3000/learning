@@ -46,7 +46,7 @@ environment, two children in one family plus a second family for MLI-QA09. No pr
 | Check | Steps | Expected | Result | SHA | Flag | Device | Ticket |
 |---|---|---|---|---|---|---|---|
 | Quiet errors | During QA03 and QA06 keep the browser's network panel open; with a child who has no island content and with one who has | A failed island request (404 with no seeded content, or a refused choice) shows the child nothing alarming: the plain template or the spec's refusal message, no error page, no raw text | | | | | |
-| Checkpoint 409 | Same sitting: look for a request that saves a checkpoint for the island (`my-island:spawn-dock`) | None is expected from the client. If one appears and the server answers 409 `unknown_checkpoint`, the child sees nothing and play continues. Record it either way | | | | | |
+| Checkpoint 409 | Same sitting: look for a request that saves a checkpoint for the island (`my-island:spawn-dock`) | None is expected from the client. If one appears, the save route answers 404 while `LAI_WSE_ENABLED` is off (the default), so a 409 `unknown_checkpoint` can only appear with WSE on; either way the child sees nothing and play continues. Record it either way | | | | | |
 
 ## Criteria with no owner step (evidence the owner reads, not tests the owner runs)
 | Spec 14 criterion | Evidence required | Who |
