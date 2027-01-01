@@ -6,9 +6,11 @@ from apps.characters import vocabulary as v
 from apps.npcs import vocabulary as npcs_v
 
 
-def test_existing_states_are_the_union_of_npc_and_player_states():
+def test_the_npc_and_player_lists_together_cover_the_whole_cae_table():
+    """D4 added the four new states (and `interact`) to the NPC list, so the union is all 18."""
     union = set(npcs_v.ANIMATION_STATES) | set(avatars_v.PLAYER_ANIMATION_STATES)
-    assert set(v.EXISTING_STATES) == union
+    assert union == set(v.ANIMATION_STATES)
+    assert set(v.EXISTING_STATES) <= union
     assert len(v.EXISTING_STATES) == 14
 
 

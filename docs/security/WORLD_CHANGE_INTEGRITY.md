@@ -177,6 +177,7 @@ write an arbitrary protected key, award a rule, or complete a session.
 | Writing Room story (SC-final-B) | `story-artifacts/written/` POST | Only the child's own ACTIVE session of one of the three `castle-writing-room` templates for the child's band (else 404). Sprout and Pathfinder text is composed server-side from authored option labels; an Explorer paragraph passes `screen_untrusted_text` and the unkind-word screen or nothing is stored. Completes the session through `complete_session` (status only: no reward rule, world change, quest or mastery). One artifact per session (unique constraint). |
 | Generic world change | `world-changes/` POST | `client_changes.record_client_world_change`: protected keys need proof of play, registered location and type; never pays rewards. |
 | World state | `world-state/` PATCH DELETE | Only a known NPC id and a checkpoint id; no world change. |
+| My Living Island (MLI-05, flag off) | `island/slots/<slot_id>/` PUT, `island/appearance/reset/` POST, `island/settings/` PUT (parent only, recent sign-in to turn on) | Does not write `WorldChange` (decision D2): the island writes only the child's cosmetic `ChildIslandSelection` and `ChildIslandSettings` (+ audit). Eligibility is a read-only check of the existing world change and quest records (`personal_island/eligibility.py`); a client cannot choose an option it has not earned. A real-database test pins that each route leaves the `WorldChange` rows unchanged. |
 | Scoring (GE-100) | `scoring/` DELETE | A parent's privacy erasure: removes only the child's own scoring ledger and projection (no body, no grant, no world change; idempotent). Awards have no write route; they are derived on the server (`docs/scoring/TRUST_BOUNDARY.md`). |
 | Adventure runner | `adventures/<slug>/session/`, `content/adventures/<slug>/start/`, `sessions/<id>/answers/`, `hints/` POST | Server-graded; completion, WORLD_CHANGE steps and rewards run only in the answer transaction. |
 | Adventure attempts (LAI-ADV-LIFECYCLE-01a, ADR-085) | `adventures/<slug>/entry/` `start/`, `continue/`, `start-over/`, `play-again/`, `checkpoint/` POST | Attempt state only: opens an attempt through `start_or_resume_session` or sets one ABANDONED (kept, never deleted), and the checkpoint stores an authored id on the open attempt only (`stale_attempt` otherwise). No world change, reward, ledger entry, evidence, quest or `WorldState` write; another child is 404; a repeated `requestId` replays (`game_sessions/tests/test_adventure_lifecycle.py`). |
@@ -236,6 +237,7 @@ Frozen write-route list (method and path after `children/<id>`):
 - `POST /coop-sessions/<uuid:coop_id>/slots/`
 - `POST /discoveries/`
 - `POST /game-launches/`
+- `POST /island/appearance/reset/`
 - `POST /npc-memory/<slug:npc_id>/dialogue/`
 - `POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/`
 - `POST /places/<slug:place_slug>/npcs/<slug:npc_id>/interactions/<uuid:conversation_id>/advance/`
@@ -270,6 +272,8 @@ Frozen write-route list (method and path after `children/<id>`):
 - `POST /story-artifacts/written/`
 - `POST /world-changes/`
 - `PUT /companion/`
+- `PUT /island/settings/`
+- `PUT /island/slots/<slug:slot_id>/`
 - `PUT /photo/`
 - `PUT /quests/<slug:quest_slug>/`
 - `PUT /sign-in/remember-me/`

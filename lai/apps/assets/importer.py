@@ -124,6 +124,16 @@ def _import_file(report, asset, path: Path, source: dict, *, dry_run: bool) -> N
     report.imported.append(entry)
 
 
+#: Bundled models that are development placeholders (MLI-06, owner decision D5). They are in the
+#: content export like every generated model, but they carry no author, creationRecord or archive
+#: evidence, so the bundled import must never turn them into a library version an administrator
+#: could publish. Reported as unresolved with the reason `development_placeholder`, whether the
+#: whole bundle or `ids` named them. Record:
+#: docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md.
+#: Remove the id when the production model replaces the placeholder.
+DEVELOPMENT_PLACEHOLDERS = frozenset({"island-lighthouse-placeholder"})
+
+
 def import_bundled(
     *, root: Path | None = None, dry_run: bool = False, ids: list[str] | None = None
 ) -> ImportReport:
@@ -146,6 +156,11 @@ def import_bundled(
         source = {"source": "bundled", "path": asset.bundled_path}
         if asset.status != AssetStatus.ACTIVE:
             report.unresolved.append({**source, "asset": asset.asset_id, "reason": "asset_retired"})
+            continue
+        if asset.asset_id in DEVELOPMENT_PLACEHOLDERS:
+            report.unresolved.append(
+                {**source, "asset": asset.asset_id, "reason": "development_placeholder"}
+            )
             continue
         path = _inside(root, asset.bundled_path)
         if path is None:
