@@ -264,11 +264,25 @@ def test_a_sibling_and_another_family_do_not_inherit_the_accomplishment_or_the_c
     client = api(world.a)
     finish_the_cove(client, world.a1)
     put(client, world.a1, "variant-a", 0)
-    assert lighthouse(snapshot(client, world.a2))["state"] == "undeveloped"
+    # the sibling is ELIGIBLE too (finished the cove) but has chosen nothing: a read that mixed up
+    # children's selections would show a1's choice on a2, and a write that mixed up rows would
+    # start a2 at a1's revision
+    finish_the_cove(client, world.a2)
+    sibling = lighthouse(snapshot(client, world.a2))
+    assert sibling["state"] == "ready" and sibling["chosen"] is None and sibling["revision"] == 0
+    own = lighthouse(snapshot(client, world.a1))
+    assert own["state"] == "built" and own["chosen"]["variantKey"] == "variant-a"
+    assert own["revision"] == 1
+    first = put(client, world.a2, "variant-b", 0)  # the sibling's own first write starts at 0
+    assert first.status_code == 200
+    assert lighthouse(first.json())["revision"] == 1
+    assert lighthouse(first.json())["chosen"]["variantKey"] == "variant-b"
+    assert lighthouse(snapshot(client, world.a1))["chosen"]["variantKey"] == "variant-a"
+    assert ChildIslandSelection.objects.filter(child=world.a1).count() == 1
+    assert ChildIslandSelection.objects.filter(child=world.a2).count() == 1
+    # another family: undeveloped, and its parent cannot read or write this family's islands
     assert lighthouse(snapshot(api(world.b), world.b1))["state"] == "undeveloped"
-    assert put(client, world.a2, "variant-a", 0).status_code == 409  # the sibling has not earned it
-    assert earned(world.a2) == (0, 0, 0) and earned(world.b1) == (0, 0, 0)
-    # another family's parent cannot read or write this child's island: the same 404 as unknown
+    assert earned(world.b1) == (0, 0, 0)
     stranger = api(world.b)
     assert stranger.get(island_url(world.a1)).status_code == 404
     assert put(stranger, world.a1, "variant-b", 1).status_code == 404
@@ -317,9 +331,23 @@ def test_with_the_island_flag_off_the_game_is_unchanged_and_the_island_is_not_th
     assert lighthouse(snapshot(client, world.a1))["state"] == "ready"
 
 
-def test_the_quest_id_and_key_the_slice_relies_on_are_the_real_ones(world):
-    """The slice is only meaningful while the island rule, the quest and the key agree."""
-    from apps.personal_island.seed import COVE_ELIGIBILITY
+def test_the_stored_rule_is_exactly_the_real_quest_and_key_the_play_api_produces(world):
+    """The slice is only meaningful while the stored rule, the quest and the key agree: the rule
+    on every published lighthouse look is built here from the real constants, not from the seed."""
+    from apps.personal_island.models import IslandImprovementDefinition, Status
 
-    assert {c.get("questSlug") for c in COVE_ELIGIBILITY} >= {PIPS_QUEST_ID}
-    assert {c.get("changeKey") for c in COVE_ELIGIBILITY} >= {QUEST_COMPLETE_KEY}
+    expected = [
+        {
+            "kind": "world_change",
+            "locationSlug": "pirate-builder-bay",
+            "changeKey": QUEST_COMPLETE_KEY,
+        },
+        {"kind": "quest_completed", "questSlug": PIPS_QUEST_ID},
+    ]
+    looks = IslandImprovementDefinition.objects.filter(
+        slot_id="lighthouse", status=Status.PUBLISHED
+    )
+    assert sorted(looks.values_list("variant_key", flat=True)) == sorted(LOOKS)
+    assert all(look.eligibility == expected for look in looks)
+    others = IslandImprovementDefinition.objects.exclude(slot_id="lighthouse")
+    assert all(not d.eligibility for d in others)  # the other four stay definition-only
