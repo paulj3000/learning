@@ -75,6 +75,7 @@ policy change ([`documentation-policy.md`](documentation-policy.md)).
 | [`templates/task-specification.md`](templates/task-specification.md) | One ticket's scope, dependencies and acceptance criteria (steps 3 and 4) |
 | [`templates/implementation-plan.md`](templates/implementation-plan.md) | Agent's audit findings and plan before coding (steps 8 and 9) |
 | [`templates/agent-handoff.md`](templates/agent-handoff.md) | Handing a ticket to another agent or recovering a session |
+| [`templates/trello-card-description.md`](templates/trello-card-description.md) | The current-state description of an active Trello card |
 | [`templates/pull-request.md`](templates/pull-request.md) | Pull request description (step 14) |
 | [`templates/qa-checklist.md`](templates/qa-checklist.md) | Owner QA checklist (step 18) |
 | [`templates/defect-report.md`](templates/defect-report.md) | Defect found in QA or later (step 19) |
