@@ -1,5 +1,8 @@
 """Backfill and repair (GE-109): derive awards from existing child records.
 
+`--dry-run` reports counts (children, facts, skipped erased sources, awards it would record by
+currency) and writes nothing. Run it on a copy of local data only.
+
 Idempotent: running it again records nothing new. Writes only scoring tables; existing child
 progress (inventory, quests, world, mastery) is read, never changed. Does nothing while scoring
 is off or no policy may award (see `policies.awarding_policy`). In a deployed environment a
@@ -29,13 +32,28 @@ class Command(BaseCommand):
         else:
             children = iter_child_profiles_for_system()
         total_children = total_new = 0
+        facts = skipped = would = 0
+        by_currency: dict[str, int] = {}
         for profile in children:
             total_children += 1
             if dry_run:
-                _, planned = reconcile.plan(profile, policy)
-                total_new += len(planned)
+                report = reconcile.dry_run(profile, policy)
+                facts += report.facts
+                skipped += report.skipped_erased
+                would += report.would_record
+                for currency, count in report.by_currency:
+                    by_currency[currency] = by_currency.get(currency, 0) + count
                 continue
             total_new += len(reconcile.reconcile_child(profile).new_entries)
-        verb = "would consider" if dry_run else "recorded"
         # Counts only: never a child id or name (CLAUDE.md section 13).
-        self.stdout.write(f"{total_children} children; {verb} {total_new} award(s) under {policy}.")
+        if dry_run:
+            split = ", ".join(f"{name} {n}" for name, n in sorted(by_currency.items())) or "none"
+            self.stdout.write(
+                f"Dry run, nothing written. {total_children} children; {facts} facts; "
+                f"{skipped} skipped (erased sources); would record {would} award(s) "
+                f"under {policy}. By currency: {split}."
+            )
+            return
+        self.stdout.write(
+            f"{total_children} children; recorded {total_new} award(s) under {policy}."
+        )

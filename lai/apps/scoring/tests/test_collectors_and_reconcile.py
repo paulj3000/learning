@@ -664,7 +664,7 @@ def test_backfill_awards_existing_records_once_and_preserves_child_data(
     settings.LAI_SCORING_ALLOW_UNAPPROVED = True
     dry = StringIO()
     call_command("scoring_reconcile", "--dry-run", stdout=dry)
-    assert "would consider" in dry.getvalue() and not AwardLedgerEntry.objects.exists()
+    assert "would record" in dry.getvalue() and not AwardLedgerEntry.objects.exists()
 
     first = StringIO()
     call_command("scoring_reconcile", stdout=first)
