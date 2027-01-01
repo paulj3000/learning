@@ -8,10 +8,12 @@ it). Not an acceptance document.
 
 ## Direction of dependency
 
-CAE (`apps.characters`) reads from other apps and almost nothing reads from CAE. The only Python files
+CAE (`apps.characters`) reads from other apps and almost nothing reads from CAE. The Python files
 outside `characters/` that import it on main are `avatars/services.py` (the child's avatar answer) and
 `npcs/publishing/snapshot.py` (the NPC release snapshot), both behind `LAI_CAE_ENABLED`, and both import
-lazily inside the flag branch. `cape/contracts.py` mentions CAE in a comment only.
+lazily inside the flag branch. For local seeding only, `npcs/cae_looks.py` also imports it (line 22, at
+module level; it is used by `seed_npc_cae_looks`). The app is registered in settings
+(`config/settings/base.py:64`) and its routes are mounted in `config/urls.py:41`. `cape/contracts.py` mentions CAE in a comment only.
 
 ## Matrix
 
