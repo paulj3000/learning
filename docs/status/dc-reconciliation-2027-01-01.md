@@ -9,7 +9,7 @@
   [dc-reconciliation-2026-12-31.md](dc-reconciliation-2026-12-31.md) (the earlier table, superseded for the cards below)
 
 This record replaces the earlier 2026-12-31 table for the **108 cards** in the Trello Development Complete
-list as read on 2027-01-01, against **main `dc4c2f21`**. It was built by LAI-14 from five slices, each read
+list as read on 2027-01-01, against **main `dc4c2f21`**. It was built by LAI-14 from six slices, each read
 by a different agent: LAI-09 (19 cards), LAI-10 (24), LAI-11 (17), LAI-12 (30), LAI-13 (13) and LAI-14 (5).
 **Nothing here is an owner decision.** Trello was read only; no card was moved, closed or archived, no flag
 was changed and nothing was deployed. Where a claim was not verified it is written UNVERIFIED.
@@ -43,12 +43,12 @@ pull request number unless it is written "card #n". The two number spaces overla
 
 | Category | Cards | Count |
 |---|---|---|
-| COMPLETE CANDIDATE: technical acceptance only | #213, #357, #358, #362, #364, #382, #383, #389, #390, #394, #395, #396, #400, #419, #421, #422, #426, #427, #448, #455, #457, #471, #472, #474, #488, #489, #500, #502, #503, #504, #509, #511, #514, #517, #522, #523, #536, #538, #539, #572, #586 | 41 |
+| COMPLETE CANDIDATE: technical acceptance only | #213, #357, #358, #362, #364, #382, #383, #389, #390, #394, #395, #396, #400, #419, #421, #422, #426, #427, #448, #455, #457, #471, #472, #474, #488, #489, #500, #502, #503, #504, #509, #511, #514, #517, #522, #523, #524, #536, #538, #539, #572, #586 | 42 |
 | COMPLETE CANDIDATE: covered by recorded Owner QA | none | 0 |
 | AWAITING MERGE | #401 | 1 |
 | AWAITING INTEGRATION | #74, #485, #490, #491, #492, #497, #525, #528, #529, #530, #531, #532, #533, #573, #574, #575, #576 | 17 |
 | AWAITING CONSOLIDATED OWNER QA | #78, #98, #100, #103, #112, #126, #256, #270, #340, #345, #346, #370, #374, #378, #387, #388, #450, #468, #486, #506, #507, #508, #510, #512, #513, #520, #526, #527, #540, #569, #570, #578, #579, #580, #581 | 35 |
-| REQUIRES ADDITIONAL DEVELOPMENT | #105, #386, #473, #524 | 4 |
+| REQUIRES ADDITIONAL DEVELOPMENT | #105, #386, #473 | 3 |
 | BLOCKED BY OWNER DECISION OR EXTERNAL DEPENDENCY | #2, #67, #76, #393, #424, #453, #487, #498, #505 | 9 |
 | DEFERRED OR SUPERSEDED | #476 | 1 |
 | **Total** | | **108** |
@@ -64,7 +64,7 @@ card #413 is already Complete.
 
 ## (a) Recommended for closure once the owner approves
 
-The 41 technical candidates: #213, #357, #358, #362, #364, #382, #383, #389, #390, #394, #395, #396, #400, #419, #421, #422, #426, #427, #448, #455, #457, #471, #472, #474, #488, #489, #500, #502, #503, #504, #509, #511, #514, #517, #522, #523, #536, #538, #539, #572, #586.
+The 42 technical candidates: #213, #357, #358, #362, #364, #382, #383, #389, #390, #394, #395, #396, #400, #419, #421, #422, #426, #427, #448, #455, #457, #471, #472, #474, #488, #489, #500, #502, #503, #504, #509, #511, #514, #517, #522, #523, #524, #536, #538, #539, #572, #586.
 
 Each is a finished deliverable whose stated scope is on main, with the open follow-ups shown in the table.
 Closing is the owner's call, and for a card that is a child of a parent feature the parent must first record
@@ -78,11 +78,12 @@ development (draft PR #659).
 
 - **Awaiting merge (1):** #401 (draft PR #674, needs three green CI jobs and the owner's "Merge").
 - **Awaiting integration (17):** #74, #485, #490, #491, #492, #497, #525, #528, #529, #530, #531, #532, #533, #573, #574, #575, #576. The engines exist and their tests pass, but no realm or
-  client calls them: QPE-03/04/05/10, most LWE slices, OIE-00, the NBDE adapters and the four CAE server
+  client code calls them (for QPE, two server routes use the engine but no client calls them): QPE-03/04/05/10, most LWE slices, OIE-00, the NBDE adapters and the four CAE server
   cards. The four CAE cards also need LAI-13's integrated-head run. #74 needs a mounted UI.
-- **Requires additional development (4):** #386 (one missing seasonal deny-by-default test; LAI-12 offers a
+- **Requires additional development (3):** #386 (one missing seasonal deny-by-default test; LAI-12 offers a
   tests-only PR), #473 (no client calls the checkpoint route; documented deferral W-5), #105 (AU08 failed,
-  cause unproven), #524 (ADR-093 cited at two paths, neither exists).
+  cause unproven). #524 is a complete candidate with a docs follow-up: the ADR-093 text is in
+  `docs/DECISIONS.md`, but the two file paths that cite it do not exist.
 
 ## (c) Covered by existing Owner QA
 
@@ -93,12 +94,12 @@ checklist (#98, #100, #103).
 
 ## (d) New Owner QA steps genuinely required
 
-Only steps no existing row covers. Run on one named SHA, with the result and SHA written beside each step.
+Only steps no existing row covers, except the child sign-in row, which is a rerun of existing AU rows with a SHA. Run on one named SHA, with the result and SHA written beside each step.
 None changes a flag in production; the flag steps are local builds.
 
 | Package | Steps | Closes |
 |---|---|---|
-| **Navigation and entry** (about 25 minutes, one Explorer, one Sprout) | N1 enter Firepeak, North Pole Village and an earned secret Place from the Realms cards; a child who has not earned it sees a locked card and a direct URL shows the not-open page. N2 guide arrow (Sprout with guidance on; Explorer only when Settings is set to Always). N3 walk through a portal, Back to harbor, reload while arriving and land beside the door. | #374, #387, #340, #388 (with the NAV-05 matrix result), part of #386 |
+| **Navigation and entry** (about 25 minutes, one Explorer, one Sprout) | N1 enter Firepeak, North Pole Village and an earned secret Place from the Realms cards; a child who has not earned it sees a locked card and a direct URL shows the not-open page. N2 guide arrow (Sprout with guidance on; Explorer only when Settings is set to Always). N3 walk through a portal, Back to harbor, reload while arriving and land beside the door. N4 (optional, 5 minutes) Castle Writing Room: type a few words, press the browser Back, the leave warning appears once, Keep returns to full screen and a refused full screen is silent. | #374, #387, #340, #388 (with the NAV-05 matrix result), part of #386 |
 | **Firepeak** (about 10 minutes) | E07 retest (#493): Explorer before the volcano sees a locked card with the Ember hint and no Visit link; after awakening and refresh "Visit Heart of Firepeak" enters; a Sprout sees no Firepeak card. Plus `FIREPEAK_OWNER_QA.md` section 0. | #256 |
 | **Castle** (one step inside the navigation session) | As Explorer and as Sprout, Realms then Storykeeper Castle, primary button lands in the 3D castle with no Picture Story first; refresh; the secondary link still offers Quill's story; fullscreen on and off shows no persistent panel. | #570, #569 |
 | **Lifecycle** (optional, existing rows extended) | Start Over, Continue, Play Again and Go Back (HBR-06 extended). | #270 with Session D HBR-04 to HBR-06 |
@@ -126,7 +127,7 @@ Blocked cards: #2, #67, #76, #393, #424, #453, #487, #498, #505.
 - **#453:** resolve or explicitly accept the model-output contact-detail gap.
 - **#393:** D-NAV-5 and any deployed back-fill authorization.
 - **#76:** narrow the card to collectibles or split XP and coins to post-release.
-- **#498, #487, #505, #524:** QPE-11 admin meaning, CAPE as a contract only, ADR-092 and ADR-093 acceptance.
+- **#498, #487, #505:** QPE-11 admin meaning, CAPE as a contract only, ADR-092 acceptance (ADR-093 acceptance is also the owner's; #524 only needs its two dead file citations fixed).
 - **#424:** reissue or supersede; `docs/DECISIONS.md` cites the missing file.
 - **Parents that must record children and gates before any child closes:** #380, #482, #484, #571, #201,
   #470, #2.
@@ -140,7 +141,7 @@ Blocked cards: #2, #67, #76, #393, #424, #453, #487, #498, #505.
 1. Technical candidates (a) to the owner for acceptance at the gate each card names, after parent records.
 2. The 35 awaiting owner QA to the Owner QA list, each linked to its package in (d).
 3. The 17 awaiting integration to In Development or a named integration card, with the realm adoption plan.
-4. #401 to Agent Review or Merged once #674 merges; #386, #473, #105, #524 to Rework Required.
+4. #401 to Agent Review or Merged once #674 merges; #386, #473, #105 to Rework Required.
 5. The 9 blocked cards to Blocked with the decision named; #476 to a closed or deferred list.
 6. Correct stale card text: #383 baseline, #583 (PR #647 is merged), #213 and Session F
    ("approved" for the older #659 head), #599 (merged), the #119 description on #98, and the #453 row here.
@@ -148,7 +149,7 @@ Blocked cards: #2, #67, #76, #393, #424, #453, #487, #498, #505.
 ## (g) Projected counts after reconciliation
 
 If every recommendation above is accepted: the Development Complete list falls from 108 to **0**; the Owner
-QA list gains **35** cards; **41** cards are offered to the owner for acceptance; **22** return to
+QA list gains **35** cards; **42** cards are offered to the owner for acceptance; **21** return to
 development or integration; **9** are Blocked; **1** are deferred. The existing Owner QA list count was
 not read by me today, so the resulting Owner QA total is UNVERIFIED. Owner QA would be **11** packages
 (table above), not 35 separate sessions.
@@ -184,7 +185,7 @@ flagged, all quarantined.
 | #67 | [AI-FU-1] AI / Bedrock: local runbook items (drills, Studio  | BLOCKED BY OWNER DECISION OR EXTERNAL DEPENDENCY | PR #265 f46697dd; test_runbook_drills.py passes in apps/ai (1592) | Owner-run live Bedrock drill only. Covered: none | Owner runs the live drill (UNVERIFIED part) |
 | #74 | AP-05 Learning Journey progression | AWAITING INTEGRATION | PR #497 584c9e61; API and client helper exist; no UI mounts journey.ts (verified) | QA: N until a UI exists | Mounted UI, or owner accepts the API as the deliverable; AP-05 id clash with #126 |
 | #76 | AP-07 Rewards and achievement collection | BLOCKED BY OWNER DECISION OR EXTERNAL DEPENDENCY | PR #260 0a80f852, #251 0a602e5f; TreasureCollection mounted in AdventureLog | Optional look. Covered: none (#671 2e lists it) | Owner decision: narrow card to collectibles (XP and coins not built by economy decision D1 option C) |
-| #78 | AP-09 Parent dashboard learning insights | AWAITING CONSOLIDATED OWNER QA | PR #305 8c888709; 18 tests passed (LAI-13); mounted at ParentProgressionPanel.tsx:81 | Y narrow: parent copy, definitions. Covered: Session F Learning progress panel, no result with SHA | Owner copy review; browser pass; consent purpose (G9 open) |
+| #78 | AP-09 Parent dashboard learning insights | AWAITING CONSOLIDATED OWNER QA | PR #305 8c888709; 18 tests passed (LAI-13); routes/ChildDashboard.tsx:443 renders ParentProgressionPanel, which renders LearningInsightsPanel | Y narrow: parent copy, definitions. Covered: Session F Learning progress panel, no result with SHA | Owner copy review; browser pass; consent purpose (G9 open) |
 | #98 | LAI-AUTH-01 - Family/child identity architecture & migration | AWAITING CONSOLIDATED OWNER QA | PRs #506 04b20084, #508 f0b9f4a5, #494 5d847f6a (#119 closed unmerged); 224 auth tests passed | Y. AU02-AU07, AU09-AU15 reported PASS 2026-12-25 with NO SHA, so not covered by recorded QA; AU01 no result | 15-character minimum NOT on main (child_auth.py:78 is 8); production release switch NOT on main |
 | #100 | LAI-AUTH-03 - Secure child-scoped gameplay sessions | AWAITING CONSOLIDATED OWNER QA | PRs #506, #508, #494; isolation sweep tests passed (224) | Y (security claim; unit tests do not satisfy it) | AU08 session revoke; cross-device audit #106; live pool not deployed |
 | #103 | LAI-AUTH-06 - Remembered devices and shared-device switching | AWAITING CONSOLIDATED OWNER QA | ChildDevice routes and tests on main via #506/#494 | Y (shared-device privacy); remember-me PASS 2026-12-25 without SHA | Playwright two-children-share-one-device FAILED 2026-12-20, unexplained, no owning card |
@@ -239,9 +240,9 @@ flagged, all quarantined.
 | #487 | Content Authoring and Publishing Engine - deep-space-nine | BLOCKED BY OWNER DECISION OR EXTERNAL DEPENDENCY | PR #560 59fcf64f via #596; registry, admin, commands only; no URLs or React | N | Owner decision: accept CAPE as a contract only (#633 item 6) |
 | #488 | Architecture audit | COMPLETE CANDIDATE: technical acceptance only | PR #555 055b36ad; QPE audit doc | N | None |
 | #489 | ADR-091 centralized engine boundary | COMPLETE CANDIDATE: technical acceptance only | PR #555; ADR-091 Proposed | N for text | ADR-091 acceptance is an owner decision |
-| #490 | Quest lifecycle and state management | AWAITING INTEGRATION | PRs #555, #643; qpe_service.py; realm gameplay does not call the engine class | N now | QPE-09 #496 integration |
+| #490 | Quest lifecycle and state management | AWAITING INTEGRATION | PRs #555, #643; qpe_service.py; two server routes use the engine (objective complete, quest-journal) but no client or realm code calls them | N now | QPE-09 #496 integration |
 | #491 | Centralized objective registry and evaluation | AWAITING INTEGRATION | PR #555; realm_integration.py registered in apps.py | N now | Same as #490 |
-| #492 | Prerequisites, dependency graph, circular detection | AWAITING INTEGRATION | PR #555; graph validation in qpe_service.py | N now | Gameplay ignores the registry |
+| #492 | Prerequisites, dependency graph, circular detection | AWAITING INTEGRATION | PR #555; graph validation in qpe_service.py | N now | Realm gameplay ignores the registry; client unwired |
 | #497 | Player data preservation | AWAITING INTEGRATION | PR #555; preservation tests for the engine slice | N | Realm adoption |
 | #498 | Django Admin | BLOCKED BY OWNER DECISION OR EXTERNAL DEPENDENCY | PRs #555, #596; admin.py is 5 lines and registers nothing | N | Owner decision: does the existing catalog Quest admin satisfy QPE-11 |
 | #500 | Cross-realm progression | COMPLETE CANDIDATE: technical acceptance only | PRs #643 6ef64020, #555; owner decision 2026-12-30 accepts the slice independently | N for slice | Demo not delivered (#594); no production caller; #643 review is a PR comment, not a review state |
@@ -262,19 +263,19 @@ flagged, all quarantined.
 | #520 | Reference demonstrations | AWAITING CONSOLIDATED OWNER QA | PR #556; verified via seed content | Y browser demonstration | Step N5 |
 | #522 | Documentation and Owner QA checklist | COMPLETE CANDIDATE: technical acceptance only | PR #556; NBDE-00-owner-qa-checklist.md exists | The 40 checks are unexecuted | Owner QA of NBDE-00 as a whole is open |
 | #523 | Existing architecture audit | COMPLETE CANDIDATE: technical acceptance only | PR #557 ebcd1e62; docs/lwe/architecture-audit.md | N | None |
-| #524 | ADR and public engine contracts | REQUIRES ADDITIONAL DEVELOPMENT | PR #557; ADR-093 cited but file missing (two cited paths, neither exists) | N | Fix the dangling citation; ADR-093 acceptance is the owner's |
+| #524 | ADR and public engine contracts | COMPLETE CANDIDATE: technical acceptance only | PR #557 ebcd1e62; ADR-093 decision text is in DECISIONS.md:5717 (Proposed); two cited file paths (docs/lwe/ADR-093-lwe.md, docs/decisions/ADR-093-lwe.md) do not exist | N | Docs follow-up: fix the two dead citations; ADR-093 acceptance is the owner's |
 | #525 | Centralized world clock | AWAITING INTEGRATION | PRs #557, #644 d8e2230e; one realm behind VITE_LAI_LWE_ENABLED | N now | Realm adoption, flag decision |
 | #526 | Day/night cycle | AWAITING CONSOLIDATED OWNER QA | PR #644; Bay only, flag off | Y one look. Covered: none | LWE Bay step |
 | #527 | Dynamic lighting | AWAITING CONSOLIDATED OWNER QA | PRs #557, #644; Bay lighting only | Y, same step | LWE Bay step; partial scope |
-| #528 | Weather system | AWAITING INTEGRATION | PR #557; no caller outside game/src | N now | Realm adoption |
-| #529 | Atmospheric effects | AWAITING INTEGRATION | PR #557; no caller | N now | Realm adoption |
+| #528 | Weather system | AWAITING INTEGRATION | PR #557; engine weather modules predate LWE and North Pole snow ships through the engine bridge (north_pole_layout.py:2127); no realm uses the LWE profile or clock-driven weather | N now | Realm adoption |
+| #529 | Atmospheric effects | AWAITING INTEGRATION | PR #557; engine particle and atmosphere modules predate LWE; no realm uses the LWE-driven effects | N now | Realm adoption |
 | #530 | Environmental audio | AWAITING INTEGRATION | PR #557; no realm wires it | N now | Realm adoption |
-| #531 | Seasonal environments | AWAITING INTEGRATION | PR #557; only an unimported NPC adapter consumes it | N now | Realm adoption |
+| #531 | Seasonal environments | AWAITING INTEGRATION | PR #557; seasonFrom is defined in game/src/environment/livingWorld.ts; no other importer found (consumer claim from LAI-10 unverified) | N now | Realm adoption |
 | #532 | Environmental event lifecycle | AWAITING INTEGRATION | PR #557; envEvent.ts no caller | N now | Realm adoption |
 | #533 | Persistent environmental transformations | AWAITING INTEGRATION | PR #557 | N now | Realm adoption plus a real-consequence check |
-| #536 | Foundational engine integration | COMPLETE CANDIDATE: technical acceptance only | LWE-14 per LAI-11 report; PR number not re-read here | N | None |
-| #538 | Centralized realm environment profiles | COMPLETE CANDIDATE: technical acceptance only | LWE-16 per LAI-11 report; PR number not re-read here | N | None |
-| #539 | Django Admin and content configuration | COMPLETE CANDIDATE: technical acceptance only | LWE-17 per LAI-11 report; PR number not re-read here | N | None |
+| #536 | Foundational engine integration | COMPLETE CANDIDATE: technical acceptance only | In PR #557 ebcd1e62; docs/lwe/ticket-manifest.md l.45-48 marks it Complete | N | None |
+| #538 | Centralized realm environment profiles | COMPLETE CANDIDATE: technical acceptance only | In PR #557 ebcd1e62; docs/lwe/ticket-manifest.md l.45-48 marks it Complete | N | None |
+| #539 | Django Admin and content configuration | COMPLETE CANDIDATE: technical acceptance only | In PR #557 ebcd1e62; docs/lwe/ticket-manifest.md l.45-48 marks it Complete | N | None |
 | #540 | React and Three.js runtime | AWAITING CONSOLIDATED OWNER QA | LWE-18; client flag default off; no server LWE flag | Y one flag-on step. Covered: Session E, one step | LWE Bay step |
 | #569 | P1 / Owner QA - Storykeeper Castle fullscreen Keeper Quill p | AWAITING CONSOLIDATED OWNER QA | PR #565 aab324e7 in #566 3ad87984; jsdom only | Y real viewport, fullscreen on and off | Castle step |
 | #570 | P0 / Owner QA - Storykeeper Castle primary Realms entry open | AWAITING CONSOLIDATED OWNER QA | PR #564 58a106fc in #566 3ad87984; no Sprout exception row in destinations.ts | Y. #671 2e: optional | Castle step |
