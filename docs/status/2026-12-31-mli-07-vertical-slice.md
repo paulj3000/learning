@@ -44,3 +44,14 @@ definitions and the real Treasure Cove play API. No mocked eligibility, no monke
 
 No XP, levels, coins, streaks or scoring are added or tested as added; the test asserts the island
 adds none.
+
+## Follow-up (LAI-14 finding on #703): isolation with an eligible sibling
+
+LAI-14 found two mutants that survived the slice file alone (the snapshot's selections read through
+`.all()`, and the choose row lookup without `child=child`); only the wider `personal_island` suite
+caught them. The isolation test now makes the sibling eligible (cove finished, nothing chosen) and
+checks it reads `ready` with no choice at revision 0 while the first child is `built` at revision 1,
+and that the sibling's own first write starts at revision 0. A new test pins the stored rule on the
+published lighthouse looks to the real quest and key constants. Run: slice file 16 passed;
+`apps/personal_island` 168 passed; ruff clean; both mutants now fail the slice file (1 failed each).
+Not run: the full backend suite, the frontend, browsers and CI.
