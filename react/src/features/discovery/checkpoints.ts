@@ -17,6 +17,9 @@
  * inside-a-wall spawn point.
  */
 
+import { MY_ISLAND_ENABLED } from '../my-island/config';
+import { MY_ISLAND_CHECKPOINTS } from '../my-island/islandCheckpoints';
+
 export interface RegionCheckpoint {
   id: string;
   regionId: string;
@@ -439,7 +442,7 @@ export const BOLTS_WORKSHOP_CHECKPOINTS: readonly RegionCheckpoint[] = [
   },
 ];
 
-const SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = [
+const BASE_SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = [
   ...WELCOME_HARBOR_CHECKPOINTS,
   ...PIRATE_BUILDER_BAY_CHECKPOINTS,
   ...STORYKEEPER_CASTLE_CHECKPOINTS,
@@ -451,6 +454,17 @@ const SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = [
   ...FOSSIL_RIDGE_CAMP_CHECKPOINTS,
   ...BOLTS_WORKSHOP_CHECKPOINTS,
 ];
+
+/**
+ * MLI-06: the island's checkpoint is added only when `VITE_LAI_MY_ISLAND_ENABLED` is on (not `false`; see config.ts). With the flag off the list is the shipped one, unchanged (a test pins the identity).
+ */
+export function buildSourceCheckpoints(myIslandEnabled: boolean): readonly RegionCheckpoint[] {
+  return myIslandEnabled
+    ? [...BASE_SOURCE_CHECKPOINTS, ...MY_ISLAND_CHECKPOINTS]
+    : BASE_SOURCE_CHECKPOINTS;
+}
+
+const SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = buildSourceCheckpoints(MY_ISLAND_ENABLED);
 
 /**
  * Every checkpoint the engine may use: the source-authored ones above, then

@@ -39,6 +39,13 @@ export const ANIMATION_STATES = [
   // releases and CONTRACT_VERSION are unchanged.
   'fall',
   'land',
+  // CAE D4 (ADR-097): the CAE states an NPC may now use (`interact` because `pickup` falls back
+  // to it). No new clip name; they fall back as below.
+  'interact',
+  'sit',
+  'climb',
+  'swim',
+  'pickup',
 ] as const;
 export type AnimationState = (typeof ANIMATION_STATES)[number];
 
@@ -49,6 +56,9 @@ export const LOOPING_ANIMATION_STATES: ReadonlySet<AnimationState> = new Set([
   'talk',
   'think',
   'fall',
+  'sit',
+  'climb',
+  'swim',
 ]);
 
 /** Tried in order when a variant has no clip for a state; then 'idle'. */
@@ -66,6 +76,11 @@ export const ANIMATION_FALLBACKS: Readonly<Record<AnimationState, readonly Anima
   jump: ['celebrate', 'idle'],
   fall: ['jump', 'idle'],
   land: ['idle'],
+  interact: ['point', 'wave', 'idle'],
+  sit: ['idle'],
+  climb: ['walk', 'idle'],
+  swim: ['walk', 'idle'],
+  pickup: ['interact', 'point', 'idle'],
 };
 
 /**

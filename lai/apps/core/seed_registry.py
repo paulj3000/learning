@@ -462,6 +462,7 @@ EXCLUDED: dict[str, str] = {
     "seed_npc_bolt": _DRAFT_HARBOUR,
     "seed_npc_harbor_master": _DRAFT_HARBOUR,
     "seed_npc_ticktock": _DRAFT_HARBOUR,
+    "seed_my_island": "Flag-off, local only; dry run unless --apply.",
 }
 
 #: Prefixes that make a command a setup command the completeness test must account for.

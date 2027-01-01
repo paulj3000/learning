@@ -143,6 +143,7 @@ a new `seed_*`, `publish_*`, `ensure_*`, `import_*`, `backfill_*`, `add_*`, `loa
 | `seed_npc_bolt` | DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet. |
 | `seed_npc_harbor_master` | DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet. |
 | `seed_npc_ticktock` | DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet. |
+| `seed_my_island` | Flag-off, local only; dry run unless --apply. |
 
 ## Migrations that carry data
 

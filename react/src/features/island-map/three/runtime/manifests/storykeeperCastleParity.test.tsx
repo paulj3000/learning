@@ -659,19 +659,38 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       submitAnswerSpy.mockResolvedValue('incorrect');
       await renderAndWait();
       await enterStoryHall();
+      // Entering the step resets the plates on its own: wait for that and clear, so the reset
+      // asserted below can only be the reaction to the wrong grade.
+      await waitFor(() => expect(sceneSpies.resetBindingPlates).toHaveBeenCalled(), {
+        timeout: 4000,
+      });
+      sceneSpies.resetBindingPlates.mockClear();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
           order: ['story-plate-ending', 'story-plate-choice', 'story-plate-problem'],
         }),
       );
-      await waitFor(() => expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('ReactConcerned'));
+      await waitFor(() => expect(sceneSpies.playQuillClip).toHaveBeenCalledWith('ReactConcerned'), {
+        timeout: 4000,
+      });
+      expect(sceneSpies.resetBindingPlates).toHaveBeenCalledWith([
+        'story-plate-problem',
+        'story-plate-choice',
+        'story-plate-ending',
+      ]);
     });
 
     it('leaves the plates where the child put them when the order is right', async () => {
       submitAnswerSpy.mockResolvedValue('correct');
       await renderAndWait();
       await enterStoryHall();
+      // Entering the arrangement step resets the plates on its own, and on a slow runner that
+      // lands after a bare mockClear and is counted as the lectern lifting a right order (same
+      // family as SC-R11-04, #567). Wait for it, then clear, so only a reaction to the grade counts.
+      await waitFor(() => expect(sceneSpies.resetBindingPlates).toHaveBeenCalled(), {
+        timeout: 4000,
+      });
       sceneSpies.resetBindingPlates.mockClear();
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
@@ -679,7 +698,9 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
           order: ['story-plate-problem', 'story-plate-choice', 'story-plate-ending'],
         }),
       );
-      await waitFor(() => expect(submitAnswerSpy).toHaveBeenCalled());
+      await waitFor(() => expect(submitAnswerSpy).toHaveBeenCalled(), { timeout: 4000 });
+      // Let the graded answer's reaction run before asserting that there was none.
+      await act(async () => undefined);
       expect(sceneSpies.resetBindingPlates).not.toHaveBeenCalled();
       expect(sceneSpies.playQuillClip).not.toHaveBeenCalledWith('ReactConcerned');
     });
@@ -715,7 +736,9 @@ describe('Storykeeper Castle on the generic view: parity with StorykeeperCastleW
       );
       await renderAndWait();
       await enterStoryHall();
-      await waitFor(() => expect(sceneSpies.resetBindingPlates).toHaveBeenCalled());
+      await waitFor(() => expect(sceneSpies.resetBindingPlates).toHaveBeenCalled(), {
+        timeout: 4000,
+      });
       await emit((bus) =>
         bus.emit('BuildActionRequested', {
           entityId: 'binding-lectern',
