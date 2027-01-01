@@ -1,6 +1,6 @@
 # My Living Island: local Owner QA setup (draft, in progress)
 
-Status: Draft. Local QA only. Merged to `main`; no deployed flag. Written by
+Status: Draft. Local QA only. Merged to `main`; not released; no deployed flag. Written by
 LAI-10; the screens and the placeholder lighthouse are LAI-11's and LAI-14's, so those rows are
 marked "to be confirmed" until their heads settle. Nothing here enables a flag anywhere but your
 own machine. Do not claim Owner QA passed from this note.
@@ -14,8 +14,7 @@ stars or any other progress (decisions D1 to D15 in `OWNER_DECISIONS.md`).
 
 ## 2. Build the local stack (the branch under test)
 
-Use the integration branch plus the open My Living Island PRs the manager names as the QA set
-(heads are announced in the manager's message, not recorded here, so this note does not go stale).
+Check out `main` (the whole My Living Island Phase 1 stack is merged there).
 
 ```bash
 make up                         # local PostgreSQL on 127.0.0.1:5432 (Makefile target `up`, checked)
@@ -56,12 +55,12 @@ Builder Bay, Treasure Cove). A child who has not finished it sees the lighthouse
 ## 5. Screens, 3D scene and the lighthouse model (to be confirmed by LAI-11 and LAI-14)
 
 - Where the entry is: a **My Island** section on the child home (Welcome Harbor) behind the client
-  flag. Exact label and position: LAI-11 fills this in once #680 is on the branch.
+  flag. The scene (#680) is merged; the exact label and position depend on LAI-11's wiring PR (#696) and the web flag, which are still open. To be confirmed once they merge.
 - The island scene and its exit ("Back to Welcome Harbor"): to be confirmed.
 - **Placeholder lighthouse:** the model you will see is an original placeholder, labelled as such
   and project-owned. Per the owner's acceptance it stays in production builds, served but never
   rendered to a child, until the production model replaces it. Provenance record:
-  `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md` (on PR #680 until it is merged).
+  `docs/assets/ISLAND-LIGHTHOUSE-PLACEHOLDER-PROVENANCE.md`.
 - **Production lighthouse:** supplied by the owner. The intake checklist (format, budget, licence
   evidence, how the placeholder is removed) is a separate short doc owned by LAI-11 and LAI-14.
 
