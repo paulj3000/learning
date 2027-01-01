@@ -58,12 +58,47 @@ export async function errors(page: Page): Promise<string> {
   return (await page.locator('.errornote, .errorlist').allInnerTexts()).join(' | ');
 }
 
-/** Uploads a file as a new version of `assetId` through the Asset Library upload page. */
+/**
+ * The provenance these generated fixtures honestly have: original work, made by the test suite in
+ * code. The ownership note it names is archived under docs/assets/licence-evidence/ with its hash
+ * (card #587). Typing it confirms nothing: a person who holds the confirm permission still runs
+ * "Confirm licence (owner)" before the version can be published (`confirmLicence`).
+ */
+export const GENERATED_FIXTURE_PROVENANCE = {
+  author: 'Learning Adventure Island acceptance test suite',
+  creationRecord: 'Generated in code by the acceptance test suite; no source file, no third party.',
+  evidenceArchive: 'docs/assets/licence-evidence/e2e-generated-fixtures/OWNERSHIP.txt',
+} as const;
+
+/** Uploads a file as a new version of `assetId` through the Asset Library upload page.
+ * It records the generated-fixture provenance above (card #587). */
 export async function uploadVersion(page: Page, assetId: string, name: string, buffer: Buffer) {
   await page.goto(adminUrl('assets/assetversion/upload/'));
   await choose(page, 'asset', assetId);
   await page.getByLabel('File').setInputFiles({ name, mimeType: 'model/gltf-binary', buffer });
+  await page.getByLabel('Creator or publisher').fill(GENERATED_FIXTURE_PROVENANCE.author);
+  await page.getByLabel(/^Licence:?$/).fill('original');
+  await page
+    .getByLabel('How it was made (original work)')
+    .fill(GENERATED_FIXTURE_PROVENANCE.creationRecord);
+  await page
+    .getByLabel('Licence evidence archive')
+    .fill(GENERATED_FIXTURE_PROVENANCE.evidenceArchive);
   await page.getByRole('button', { name: /upload/i }).click();
+}
+
+/** A person holding the confirm permission (the local superuser) confirms the licence evidence of
+ * the versions of these assets, through the real admin action. Never skipped, never typed. */
+export async function confirmLicence(page: Page, assetIds: string[]): Promise<void> {
+  await page.goto(adminUrl('assets/assetversion/'));
+  for (const id of assetIds) {
+    await page.getByRole('row').filter({ hasText: id }).first().getByRole('checkbox').check();
+  }
+  await page.getByLabel('Action:').selectOption({
+    label: 'Confirm licence (owner): I checked the evidence of the selected versions',
+  });
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect(page.locator('ul.messagelist')).toContainText('Licence confirmed for');
 }
 
 export async function defineCharacterAsset(page: Page, assetId: string): Promise<void> {
