@@ -1,8 +1,8 @@
 /**
  * The client's mirror of the one CAE animation vocabulary (cae.v0). The source of truth is
  * `lai/apps/characters/vocabulary.py` (docs/cae/CAE-ANIMATION-VOCABULARY.md); `vocabulary.test.ts`
- * fails when this file drifts from it. There is no other client list of 18: the NPC (13) and
- * player (8) lists are subsets that stay where they are.
+ * fails when this file drifts from it. The NPC list (react npc-manager contracts, 18 since D4) and
+ * the player list (8) are separate mirrors that stay where they are.
  */
 
 export const CHARACTER_ANIMATION_STATES = [

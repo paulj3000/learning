@@ -197,6 +197,7 @@ class _CapeStatusAdmin(_NoDeleteAdmin):
         "approve",
         "publish",
         "rollback",
+        "revert_to",
         "archive",
     )
 
@@ -281,6 +282,35 @@ class _CapeStatusAdmin(_NoDeleteAdmin):
     def rollback(self, request, queryset):
         for obj in queryset:
             _move(self, request, obj, publishing.rollback, "rolled back")
+
+    @admin.action(
+        description="Swap back: publish the one approved row selected, roll back the published one"
+    )
+    def revert_to(self, request, queryset):
+        """Select exactly two rows: the one published now and the approved one to put back.
+
+        The roles come from their statuses, so staff never have to say which is which. Both
+        moves run in one transaction through `publishing.revert_to` (permission, readiness and
+        audit events are the service's); a refusal changes nothing.
+        """
+        rows = list(queryset[:3])
+        published = [r for r in rows if r.status == "PUBLISHED"]
+        approved = [r for r in rows if r.status == "APPROVED"]
+        if len(rows) != 2 or len(published) != 1 or len(approved) != 1:
+            self.message_user(
+                request,
+                "Select exactly two rows: the one published now and the approved one to put back.",
+                messages.ERROR,
+            )
+            return
+        current, previous = published[0], approved[0]
+        _move(
+            self,
+            request,
+            current,
+            lambda target, user: publishing.revert_to(target, previous, user=user),
+            f"swapped back to {previous}",
+        )
 
     @admin.action(description="Archive (final)")
     def archive(self, request, queryset):

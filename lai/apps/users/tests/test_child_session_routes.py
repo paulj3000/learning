@@ -29,6 +29,7 @@ _C = "api/v1/children/<uuid:child_id>/"
 # `CHILD_SESSION_ROUTES` this is the whole child-scoped API: a new route must be put on one list
 # or the other, after review, and the drift test below fails until it is (LAI-08 v2).
 DENIED_TO_CHILD_SESSIONS: dict[str, str] = {
+    f"{_C}island/settings/": "parent-only switch for child island changes (MLI-05, D15)",
     f"{_C}photo/": "parent manages the child's photo (LAI 07 private-asset review)",
     f"{_C}photo/content/": "the photo itself (LAI 07 private-asset review)",
     f"{_C}sign-in/": "parent controls the child's sign-in",

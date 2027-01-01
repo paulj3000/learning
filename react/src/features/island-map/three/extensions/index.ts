@@ -8,6 +8,8 @@ import { createEngineBridgeExtension } from '../../../game-engine/bridge/engineB
 import { currentClaimsBinding, forwardClaim } from '../runtime/gameplayClaimSink';
 import { livingWorldExtension } from './livingWorld/livingWorldScene';
 import { VIEW_EXTENSION_IDS } from './viewExtensionIds';
+import { MY_ISLAND_ENABLED } from '../../../my-island/config';
+import { myIslandSlotsExtension } from '../../../my-island/islandSlotsScene';
 
 /**
  * Every bespoke world mechanic the app ships (ADR-032). A manifest names an
@@ -42,6 +44,8 @@ export const SOURCE_WORLD_EXTENSIONS = createWorldExtensionRegistry([
   // GE-070 / GE-065: Game Engine Core capabilities inside the live runtime for an Area whose
   // scene declares `engineBridge`. Claims go to the visit's sink (E15) once its session exists.
   createEngineBridgeExtension({ onGameplayEvent: forwardClaim, claims: currentClaimsBinding }),
+  // MLI-06: the island's landmark sites, only in a build with VITE_LAI_MY_ISLAND_ENABLED=true.
+  ...(MY_ISLAND_ENABLED ? [myIslandSlotsExtension] : []),
 ]);
 
 /** Every extension id with a scene half, a React half, or both. */

@@ -103,6 +103,39 @@ def test_flag_off_the_routes_do_not_exist(api, families, cognito, settings):
     assert client.delete(selection_url(families.a1)).status_code == 404
 
 
+def test_flag_off_every_cae_route_is_404_for_every_method_even_with_cae_data(
+    api, families, cognito, world, settings
+):
+    """The data exists (a published appearance, a saved choice); with the flag off the routes still
+    do not."""
+    client = api(families.a)
+    assert put(client, selection_url(families.a1), {"parts": {"skin": "moss"}}).status_code == 200
+    settings.LAI_CAE_ENABLED = False
+    switch = f"/api/v1/children/{families.a1.pk}/avatar/customization/"
+    assert client.get(options_url(families.a1)).status_code == 404
+    assert put(client, selection_url(families.a1), {"parts": {}}).status_code == 404
+    assert client.delete(selection_url(families.a1)).status_code == 404
+    assert client.get(switch).status_code == 404
+    assert put(client, switch, {"childMayChange": True}).status_code == 404
+
+
+def test_flag_off_the_avatar_answer_is_byte_identical_with_cae_data_saved(
+    api, families, cognito, world, settings
+):
+    """With a saved choice on a published appearance, flag off serves exactly the old answer; flag
+    on only adds `appearance`."""
+    client = api(families.a)
+    assert put(client, selection_url(families.a1), {"parts": {"skin": "moss"}}).status_code == 200
+    settings.LAI_CAE_ENABLED = False
+    off = client.get(avatar_url(families.a1)).json()
+    settings.LAI_CAE_ENABLED = True
+    on = client.get(avatar_url(families.a1)).json()
+    assert "appearance" in on
+    assert json.dumps({k: v for k, v in on.items() if k != "appearance"}, sort_keys=True) == (
+        json.dumps(off, sort_keys=True)
+    )
+
+
 # --- options and the publication gates (B2) ------------------------------------------------------
 
 
