@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readMyIslandEnabled } from './config';
+import { MY_ISLAND_ENABLED, readMyIslandEnabled } from './config';
 
 describe('readMyIslandEnabled', () => {
   it('is off only for the exact string false', () => {
@@ -16,4 +16,12 @@ describe('readMyIslandEnabled', () => {
   it('is off, and does not throw, when there is no environment at all (plain Node scripts)', () => {
     expect(readMyIslandEnabled(undefined)).toBe(false);
   });
+
+  // `npm run test:island` runs the island-aware suites with the flag on; this proves it did.
+  it.skipIf(process.env.LAI_EXPECT_ISLAND_ON !== '1')(
+    'the flag-on run really has the island on',
+    () => {
+      expect(MY_ISLAND_ENABLED).toBe(true);
+    },
+  );
 });
