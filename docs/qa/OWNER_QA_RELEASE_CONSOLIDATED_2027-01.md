@@ -82,6 +82,8 @@ These are the only things this document asks you to confirm without playing:
 
 1. **WH01 to WH08** (Welcome Harbor): were these passed as reported on 2026-12-17 at baseline
    `f0b9f4a5`? The shards say yes; Trello #264 says no pass is recorded.
+   Card side, read 2026-12-31: the comments on #264 record owner QA 01 FAILED on 2026-12-06 and no owner
+   comment records the 2026-12-17 pass. Until you answer, that pass stays UNVERIFIED on the card.
 2. **AU01** (child sign-in): no result is recorded anywhere I could read. Did you pass it? (AU07, AU09
    and AU13 are recorded as PASS on 2026-12-26; the owner's comment of that day asks only for an AU08 retest. The
    idea of a post-fix retest of AU07, AU09 and AU13 comes from the 2026-12-30 reconciliation comment, which
@@ -96,7 +98,7 @@ These are the only things this document asks you to confirm without playing:
 | **AU08** child sign-in, signing out one of two sessions | FAILED 2026-12-25. **Not reproduced by an agent; cause unknown.** One lead only: a throttled (429) request on the parent's management page shows the same wording ("That did not work. Nothing was changed.", `signInManagementApi.ts:251`; the `child_account` throttle is 30/min, `base.py:166`; I did not trace which throttle scope the session sign-out request uses), and a sign-out race in the browser session code is a separate, test-side finding. A capture procedure is owed by LAI-13. | #379, #104 |
 | TR17 Pip offers Pirate's Leap | FAILED 2026-12-26, fixed by #594 (merged 2026-12-28). **Retest below (Session C).** | #111, #222 |
 | TR18 to TR29, scoring-off check | Not run; procedures in Session C | #111, #221, #222 |
-| PB01, PB02, PB08 | FAILED earlier; retests HBR-04 to HBR-06 (Session D) | #264 |
+| PB01, PB02, PB08 | FAILED earlier (owner QA reported 2026-12-17, recorded on card #270 on 2026-12-18); retests HBR-04 to HBR-06 (Session D) | #270 |
 | Pirate's Leap sounds, tuning, platform parity, checkpoints | No owner result; in TR20, TR23 and the staff check | #237, #236, #110 |
 | Assessment, dashboard and accessibility evidence | Blocked by the economy decisions | #292 |
 | CAE | No owner QA done (Session B) | #584, #571 |
@@ -105,6 +107,31 @@ These are the only things this document asks you to confirm without playing:
 
 **Not testable at all (no pass or fail test is written):** voice-first narration inside the 3D bay
 for the youngest children is **not built; owner decision pending**. Do not test for it.
+
+### 2e. Cards in Development Complete with no row yet (proposal, not approved)
+
+Source: the Development Complete reconciliation of 2026-12-31 (read-only; main `722e48f1`). These
+cards are merged but no step in Sessions A to F tests them. **Nothing below is added to a session
+until you approve it.** Until then each card stays in Development Complete and no one asks you to test
+it. One test per row; where one row can cover several cards it does.
+
+| Proposed row | Session | Cards it would cover | Why a row is needed |
+|---|---|---|---|
+| Continue and Start Over after leaving an adventure; the Play Again / Go Back dialog | D (next to HBR-06) | #472 (LAI-ADV-LIFECYCLE-01b, entry dialog), #473 (01c, checkpoints and safe spawn), #474 (01d, regression). The owner-QA card for this work is #475 (Backlog) | Only HBR-06 (Play Again) exists. Continue, Start Over and the entry dialog have no step. Card wording for the open items: "Play Again at Clockwork Harbor", the Writing Room dialog, and the start backstop flag. |
+| Firepeak and North Pole direct entry and realm onboarding | C or D | #374 (LAI-NAV-03) and #256 (Firepeak / Volcano, child cannot enter) | Firepeak is mentioned only in B-S1-1. Owner QA on #256 (comment 2026-12-14, pin `fae774bd`): S07 and S08 passed (both Firepeak destinations unavailable to a Sprout); the Explorer E07 visibility issue (Heart card missing before unlock) was open. Fixes #493 (`dc9d2a62`) and #495 (`bff50984`) merged 2026-12-16; the card asks for a retest of the locked card, the direct-entry refusal and the unlock on the next QA baseline. Earlier results (2026-12-03) were not re-read by me. |
+| Destination identity and bridge visual guidance (sign copy) | D | #378 (LAI-NAV-07) | No step names the destination signs. Browser and WebGL checks are unverified. |
+| Protected bridge and tide-gate world changes | D | #393 (LAI-NAV-09) | The repair backfill is local only; the open item is decision D-NAV-5, not a test. |
+| The next-activity hint in a 3D region | C or D | #340 (FP-P0-D) | No step. Issue #221 is still open. |
+| Adaptive challenges and context-aware NPC hints in the browser | B or E | #345 (LAI-AI-04), #346 and #370 (LAI-AI-05 and 05b; #370 continues #346, so one test covers both) | Browser QA is open on the cards; no voice (speech is null). The React chest-hint card, #398 (LAI-AI-22), is in Ready for Development, not here. |
+| Storykeeper Castle: the primary Realms entry, and the fullscreen Keeper Quill panel | D or B | #570 (LAI-NAV-02d) and #569 (SC-R11-04) | Fixed in #566 (3ad87984); the layout has not been seen in a real browser (jsdom only). No castle row exists. Optional, not a requirement. |
+| Treasure collection ("Your treasures"), the featured adventure on child Home, and the child copy audit | F or C | #76 (AP-07), #126 (AP-05 featured), #362 (TR2-02) | Merged (#260, #498, #251); no owner QA recorded. Optional owner tests. #362: environments that already hold the Cove, Creek and Pirate's Leap seed keep the old wording (create-only seeding, ADR-047). |
+| Environment image licence audit command (runbook step) | owner-controlled local only | #364 | Operational, not a child-facing test; D-5 is an open decision. |
+| Live Bedrock drill, prices and Cost Explorer check | owner-only | #67 | Needs live AWS and spend; not run by agents. |
+
+Already covered and **not** to be added: parent insights #78 (Session F, "Learning progress" panel),
+the platform library "Bounce, Moving and Sinking Platform Library" (card #112, LAI-JMP-04) and the
+collider card "One collider truth" (card #450, GE-PHYS-01) (Session C, TR20 and TR23, and B-S2-3), and
+the seed command #586 (setup of Session C).
 
 ## 3. Order and time
 
