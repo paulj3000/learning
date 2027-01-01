@@ -246,7 +246,7 @@ describe('WelcomeHarbor (AP-02, AP-03; Django is the only backend)', () => {
 
 describe('My Island entry on the child homepage (MLI-06, D7)', () => {
   it('draws nothing for My Island while the flag is off, and the rest of the page is unchanged', async () => {
-    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', '');
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'false');
     const { container } = renderHome();
     await screen.findByRole('link', { name: 'Explore the Realms' });
     expect(screen.queryByText(/my island/i)).toBeNull();
@@ -256,7 +256,7 @@ describe('My Island entry on the child homepage (MLI-06, D7)', () => {
     expect(hrefs).toContain('/island/child-1/realms');
   });
 
-  it('shows one link to the generic island route when the flag is exactly true', async () => {
+  it('shows one link to the generic island route when the flag is on', async () => {
     vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'true');
     renderHome();
     const link = await screen.findByRole('link', { name: 'Visit My Island' });
@@ -265,15 +265,30 @@ describe('My Island entry on the child homepage (MLI-06, D7)', () => {
     expect(screen.getByRole('heading', { name: /my island/i })).toBeTruthy();
   });
 
-  it.each(['TRUE', '1', 'yes', ' true'])('stays off for %j', async (value) => {
+  it.each(['false'])('stays off for %j', async (value) => {
     vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', value);
     renderHome();
     await screen.findByRole('link', { name: 'Explore the Realms' });
     expect(screen.queryByRole('link', { name: 'Visit My Island' })).toBeNull();
   });
 
-  it('adds nothing but the entry: the flag-on page has the flag-off links plus one', async () => {
+  it('is on by default, when the flag is unset or empty', async () => {
     vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', '');
+    renderHome();
+    expect(await screen.findByRole('link', { name: 'Visit My Island' })).toBeTruthy();
+  });
+
+  it.each(['FALSE', '0', 'no', ' false'])(
+    'is still on for %j (only the exact string false turns it off)',
+    async (value) => {
+      vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', value);
+      renderHome();
+      expect(await screen.findByRole('link', { name: 'Visit My Island' })).toBeTruthy();
+    },
+  );
+
+  it('adds nothing but the entry: the flag-on page has the flag-off links plus one', async () => {
+    vi.stubEnv('VITE_LAI_MY_ISLAND_ENABLED', 'false');
     const off = renderHome();
     await screen.findByRole('link', { name: 'Explore the Realms' });
     const offHrefs = [...off.container.querySelectorAll('a')].map((a) => a.getAttribute('href'));

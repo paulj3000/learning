@@ -16,7 +16,7 @@ NGE, child sign-in). Setting the flag to `false` restores the earlier behaviour 
 | Flag | Where | On (default) | Explicitly off |
 |---|---|---|---|
 | `LAI_MY_ISLAND_ENABLED` | `lai/config/settings/base.py`, `env_bool(..., True)`; set `LAI_MY_ISLAND_ENABLED=false` to turn off. No other settings module may hard-code it (tripwire in the DS9 independence test) | Island routes are live | Every island route answers 404 after authentication; the seed command is a no-op |
-| `VITE_LAI_MY_ISLAND_ENABLED` | build time (`react/src/features/my-island/config.ts`); web side is changed by the web PR | Entry, manifest registration and extension present | No link, no manifest registration, no extension; routes and the world graph unchanged |
+| `VITE_LAI_MY_ISLAND_ENABLED` | build time (`react/src/features/my-island/config.ts`, the one reader); ON unless the exact string `false` (manager's reading of the owner's 2026-12-31 "turn on MLI": both flags; the owner can correct it). A plain Node script with no `import.meta.env` (asset generator, content export) reads OFF, so committed content does not depend on the flag. Unit tests run with it off unless a test names it | Entry, manifest registration and extension present | No link, no manifest registration, no extension; routes and the world graph unchanged. Roll back with a rebuild using `VITE_LAI_MY_ISLAND_ENABLED=false` |
 
 Server code reads the flag with `getattr(settings, "LAI_MY_ISLAND_ENABLED", False)`; the setting is
 always defined, so the default lives in `base.py` only.

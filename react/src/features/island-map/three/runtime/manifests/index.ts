@@ -37,7 +37,7 @@ const BASE_SOURCE_LOCATION_MANIFESTS: readonly ThreeLocationManifest[] = [
 
 /**
  * MLI-06: the manifest list for a build. My Island is added only when `VITE_LAI_MY_ISLAND_ENABLED`
- * is exactly `true`; with it off the list is exactly the shipped nine (a test pins the identity).
+ * is on (not `false`; see config.ts); with it off the list is exactly the shipped nine (a test pins the identity).
  * Taking the flag as an argument lets the flag-aware tests build both lists in one run.
  */
 export function buildSourceLocationManifests(

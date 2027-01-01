@@ -1,8 +1,8 @@
 # My Living Island, Phase 1: consolidated Owner QA checklist (MLI-08, draft)
 
 Status: UPDATED draft by LAI-14 against `main` 9e00f18a (the Phase 1 stack is merged into `main`; the server flag
-`LAI_MY_ISLAND_ENABLED` defaults ON in code by owner decision 2026-12-31, the web flag `VITE_LAI_MY_ISLAND_ENABLED` is still
-off; per the agent manager, nothing is deployed). With no seeded island content the island answers 404. Nothing here has been run by the owner. Only the owner passes Owner QA.
+`LAI_MY_ISLAND_ENABLED` defaults ON in code by owner decision 2026-12-31, the web flag `VITE_LAI_MY_ISLAND_ENABLED` is ON unless set
+to `false` (web default-on PR; manager's reading of the same decision); per the agent manager, nothing is deployed). With no seeded island content the island answers 404. Nothing here has been run by the owner. Only the owner passes Owner QA.
 The spec is `SPECIFICATION.md` (this folder); the decisions are `OWNER_DECISIONS.md`; the local setup is `QA_SETUP.md`.
 D1 to D15 are answered according to the manager's relay of the owner (the answers are not all written into `OWNER_DECISIONS.md` yet; only the D10 ADR-100 reservation is in `DECISIONS.md`) (D5: original placeholder lighthouse for QA, owner supplies the production model; D6: a parent's quest
 clear erases the selection; D10: ADR-100 reserved). **What can run today:** the backend steps in `QA_SETUP.md` section 4
@@ -63,5 +63,5 @@ at most support Owner QA Passed for the Phase 1 scope; it does not authorize mer
 - Card #413 (secret-Place unlock on Place-scoped routes): LAI-14 ran `lai/apps/regions/tests/test_bolts_workshop_gate.py` on `main` d477c789 on 2026-12-31 (28 passed; removing the gate fails route tests), so it is a candidate to close without an owner step; the manager decides.
 
 ## Answered since the first draft
-Flag names (`LAI_MY_ISLAND_ENABLED`, server, default ON in code since 2026-12-31; `VITE_LAI_MY_ISLAND_ENABLED`, web, default off); ADR-100 reserved; the erasure and
+Flag names (`LAI_MY_ISLAND_ENABLED`, server, default ON in code since 2026-12-31; `VITE_LAI_MY_ISLAND_ENABLED`, web, default ON unless `false`); ADR-100 reserved; the erasure and
 privacy answer (D6). Still open: the items in the table above and the exact QA commit SHA, recorded per run.
