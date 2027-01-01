@@ -5813,9 +5813,9 @@ Status: Proposed
 
 ## ADR-094: Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0)
 
-Status: Reserved
+Status: Proposed
 
-**Branch:** `feature/OIE-00-object-interaction-engine` (OIE-00). Reserved 2026-12-17; decision text lands with the pull request.
+**Branch:** `feature/OIE-00-object-interaction-engine` (OIE-00). Reserved 2026-12-17. Proposed: the decision text is in this section and the registry row says Proposed; this line said Reserved and is corrected 2027-01-01 (registry and section agree). Owner acceptance is pending and separate; this change accepts nothing.
 
 **Context.** The game engine has grown five independent interaction patterns: `ChestsService.requestOpen`, `CollectiblesService.collect`, `DoorsService.requestOpen`, `TriggersService.toggle`, and `CarryService.pickUp`. The React host cannot know which service to call for a focused object without coupling to every component type. Each component also independently determines focus range and prompt text, with no shared lifecycle. The upcoming QPE, NBDE and LWE engines need a stable contract for triggering interactions from quest events, NPC dialogue, and world-event signals, without importing every individual service.
 
