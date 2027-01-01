@@ -102,6 +102,7 @@ import {
 } from '@lai/game-engine/navigation';
 import type { PlayerAvatarModel } from '../playerAvatarCatalog';
 import type { LoadedModel } from './extensionRegistry';
+import { useMyIslandSnapshot } from '../../../my-island/useMyIslandSnapshot';
 
 /**
  * The one React view for any manifest-driven 3D location
@@ -322,6 +323,8 @@ export function ThreeLocationWorldView({
 }: ThreeLocationWorldViewProps) {
   // GE-070: this visit's claim sink, for as long as the view is up (`gameplayClaimSink.ts`).
   useEffect(() => setLocationClaimSink(onGameplayEvent ?? null), [onGameplayEvent]);
+  // MLI-06: the My Island region reads the child's island snapshot; every other region is untouched.
+  useMyIslandSnapshot(childId, regionId);
   const [manifestState, setManifestState] = useState<ManifestState>({ status: 'loading' });
   // GE-L11: a default claim binding for this visit (free exploration of this location), so the
   // shared host's claims are not dropped where no companion binds an adventure. Realm id follows
