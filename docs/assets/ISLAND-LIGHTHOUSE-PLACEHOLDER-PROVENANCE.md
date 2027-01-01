@@ -17,7 +17,7 @@ record review) and LAI-13 (licensing and safety review). LAI-13's licensing and 
 | Attribution owed | None known. |
 | Size and polygon budget | 376 triangles (budget: under 500), 8 flat-colour parts, no textures, about 29 KB. About 4.9 m tall, 2.8 m wide at the base ring, to stand on one site plate (4 m square). |
 | Placeholder marking | A bright magenta base ring marks it as an engineering placeholder, so it is never mistaken for the production model. |
-| Where it shows | Only in a non-production build (`import.meta.env.PROD` is not true), only with `VITE_LAI_MY_ISLAND_ENABLED=true`, only when the snapshot says the lighthouse is `built` with the pending D5 reference. |
+| Where it shows | Only in a non-production build (`import.meta.env.PROD` is not true), only while the web flag is on (`VITE_LAI_MY_ISLAND_ENABLED` is on unless set to `false`), only when the snapshot says the lighthouse is `built` with the pending D5 reference. |
 | LOW render tier | The model is not fetched. The settled plate alone shows. |
 | Production model | A later decision: openly licensed or original. Nothing is purchased, commissioned or requested from any artist. |
 | Network | The model loads from the app's own `/models/` path. Nothing is fetched from another origin. |

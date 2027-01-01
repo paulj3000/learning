@@ -15,7 +15,8 @@
     "build:admin-capture": "vite build --config vite.admin-capture.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b && tsc --noEmit -p ../scripts/tsconfig.json && tsc --noEmit -p ../server/tsconfig.json && tsc --noEmit -p ../infra/tsconfig.json",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:island",
+    "test:island": "LAI_EXPECT_ISLAND_ON=1 VITE_LAI_MY_ISLAND_ENABLED=true vitest run src/features/my-island src/features/discovery src/features/island-map/three/runtime/manifests src/features/island-map/three/runtime/portalGate.test.ts src/features/island-map/three/runtime/realmLeaveRevisit.engine.test.ts src/features/island-map/three/runtime/sceneAssetIndex.test.ts src/routes/WelcomeHarbor.test.tsx",
     "test:e2e": "npm run build && playwright test",
     "test:acceptance": "playwright test -c playwright.acceptance.config.ts"
   },

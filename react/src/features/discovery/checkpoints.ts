@@ -456,8 +456,7 @@ const BASE_SOURCE_CHECKPOINTS: readonly RegionCheckpoint[] = [
 ];
 
 /**
- * MLI-06: the island's checkpoint is added only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly
- * `true`. With the flag off the list is the shipped one, unchanged (a test pins the identity).
+ * MLI-06: the island's checkpoint is added only when `VITE_LAI_MY_ISLAND_ENABLED` is on (not `false`; see config.ts). With the flag off the list is the shipped one, unchanged (a test pins the identity).
  */
 export function buildSourceCheckpoints(myIslandEnabled: boolean): readonly RegionCheckpoint[] {
   return myIslandEnabled

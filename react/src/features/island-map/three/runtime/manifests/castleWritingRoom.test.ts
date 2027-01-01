@@ -157,10 +157,11 @@ describe('Writing Room manifest (SC-R10-01)', () => {
     // Bolt's Workshop, LAI-NAV-04B) follow.
     const later = [...FOSSIL_RIDGE_CAMP_CHECKPOINTS, ...BOLTS_WORKSHOP_CHECKPOINTS];
     const afterRoom = later.length;
-    expect(ALL_CHECKPOINTS[ALL_CHECKPOINTS.length - 1 - afterRoom]?.id).toBe(
-      'castle-writing-room:entry',
-    );
-    expect(ALL_CHECKPOINTS.slice(-afterRoom)).toEqual(later);
+    // The base-world list: My Island's checkpoint (MLI-06, only in a build with the island on) is
+    // appended after these and is not part of this region's ordering.
+    const base = ALL_CHECKPOINTS.filter((c) => c.regionId !== 'my-island');
+    expect(base[base.length - 1 - afterRoom]?.id).toBe('castle-writing-room:entry');
+    expect(base.slice(-afterRoom)).toEqual(later);
     const spawn = CASTLE_WRITING_ROOM_CHECKPOINTS[0]!;
     expect({ x: spawn.x, z: spawn.z }).toEqual(WRITING_ROOM_SPAWN);
     expect(inside(WRITING_ROOM_EXIT_ZONE, spawn.x, spawn.z)).toBe(false);

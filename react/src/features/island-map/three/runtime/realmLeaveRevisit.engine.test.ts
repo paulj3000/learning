@@ -11,6 +11,7 @@ import type { AssetResolver } from '../assets/assetResolver';
 import { preloadScene, sourceSceneAssets, type ScenePreloadResult } from '../assets/scenePreload';
 import type { ThreeLocationManifest } from './locationManifest';
 import { SOURCE_LOCATION_MANIFESTS } from './manifests';
+import { MY_ISLAND_REGION_ID } from '../../../my-island/config';
 import { mount, standingBox } from './testing/engineHarness';
 
 /**
@@ -80,7 +81,10 @@ describe.each(SOURCE_LOCATION_MANIFESTS.map((m) => [m.regionId, m] as const))(
 
     it('preloads its own asset list, holds it while there and releases all of it on leaving', async () => {
       const { loader, enter } = setup();
-      expect(ids.length).toBeGreaterThan(0); // the scene index lists this realm's assets
+      // The scene index lists this realm's assets. My Island (MLI-06) draws no static model: its
+      // landmark models load lazily from the child's snapshot, so its preload list is empty.
+      if (manifest.regionId === MY_ISLAND_REGION_ID) expect(ids).toEqual([]);
+      else expect(ids.length).toBeGreaterThan(0);
       const { harness, preload } = await enter(manifest);
       expect(preload.cancelled).toBe(false);
       expect(preload.missing).toEqual([]);
