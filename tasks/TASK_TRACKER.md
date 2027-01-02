@@ -1407,6 +1407,13 @@ merged and are kept as implementation references; their compatible parts are re-
 `feature/serverless-processing-canonical` (developer-complete 2026-11-17, owner review pending,
 not merged, not deployed). Trello cards LAI-LAMBDA-001 to 013.
 
+**2027-01-01 correction (LAI-13 Owner QA reconciliation follow-up):** every "not merged" note
+below this line is stale. PR #71 "Lambda processing reconciled with main (LAI-LAMBDA-001-014)"
+(`f0de1087`) merged 2026-11-24 and LAI-LAMBDA-001 to 014 are on `main`. "Not deployed" stays
+accurate: nothing here has been deployed to AWS. See `docs/status/oqa-shards/lai-13.md` and
+`docs/status/2026-12-20-owner-qa-reconciliation.md` for current per-card classification and
+outstanding owner QA.
+
 - [x] **LAI-LAMBDA-001** Shared processing library and job contracts (ADR-061). Re-landed on
       `feature/serverless-processing-canonical`: `processing/lai_processing` from PR #40, re-landed
       with the Wave 2/3 review fixes, plus a comment in `core/limits.py`; tests in

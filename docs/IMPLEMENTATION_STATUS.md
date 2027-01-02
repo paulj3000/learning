@@ -1920,6 +1920,13 @@ arm64 builds, browser and tablet acceptance of capture and compressed models.
 
 ## Lambda processing closure and design wave (2026-11-17, late); NOT merged, NOT deployed
 
+**2027-01-01 correction (LAI-13 Owner QA reconciliation follow-up):** PR #42 was superseded by
+PR #71 "Lambda processing reconciled with main (LAI-LAMBDA-001-014)" (`f0de1087`), merged
+2026-11-24. LAI-LAMBDA-001 to 014 are on `main`; nothing in this entry or the two below it is
+still "NOT merged". Deployment (LAI-LAMBDA-011, 012) remains not done; see
+`docs/status/oqa-shards/lai-13.md` and `docs/status/2026-12-20-owner-qa-reconciliation.md` for the
+current, per-card status.
+
 - **PR #42 (001 to 007):** head `4ca7363a`, CI run 44195758040 green, mergeable, still draft, not
   merged. Deployment gates verified closed from the `main` runs at `466a4972` (every deploy, build
   and prod job skipped); PR #42 changes only push path filters. Focused final review: no blocking
