@@ -1,0 +1,185 @@
+# Realm engine adoption: matrix, dependency-ordered plan (LAI-14, 2027-01-01)
+
+- **Status:** Draft plan for owner review. Nothing here authorizes code, a merge, a flag change or
+  a deployment. No card was moved, no flag was changed, nothing was deployed.
+- **Written against:** `main` `08148dd9`; the integration branch
+  `integration/realm-engine-adoption-firepeak-treasure-cove` at `83453667` (85 commits behind
+  `main`, 8 ahead; `git merge-tree` against `main` shows no conflict markers).
+- **Assembled by:** LAI-14 (this agent, `feature/lai-06-agent6`/`docs/REA-lai14-adoption-matrix-plan`),
+  from its own direct checks (marked **[verified]**) plus sections sent by LAI-09, LAI-10, LAI-11,
+  LAI-12 and LAI-16, relayed through the manager session (marked **[reported]**, not
+  independently re-verified by me unless noted). LAI-13's security/auth/deployment section and
+  LAI-15's QA-package draft were not received as of this version; their gaps are listed in
+  section 8.
+- **Scope, per the owner's relayed priority order:** (1) Treasure Cove, (2) Firepeak, (3) North
+  Pole only where an engine has a genuine authored use, (4) Welcome Harbor and Pirate Builder Bay
+  regression. QPE stays server-side only this phase (no client mount, no journal bridge). No new
+  engines; reuse NGE/DS9 contracts; flags stay off; flag-off must stay byte-identical.
+
+## 1. Realm-by-engine adoption matrix
+
+| Engine | Treasure Cove | Firepeak (+ Heart) | North Pole |
+|---|---|---|---|
+| WSE (checkpoint, Start-Over, `region_state`) | Code-live + tested: `test_wse_treasure_cove.py` (24), `region_state` chest tests (#546, 16) [reported, LAI-10] | Code-live, **untested**: one unrelated lock-gate fixture only (`test_wse.py:446`) [reported, LAI-10] | Code-live, **zero test mentions** [reported, LAI-10] |
+| ALE, adaptive read/recommend | Tested: `test_ale_treasure_cove.py` [reported, LAI-10] | Untested; same call site, no realm allowlist found [reported, LAI-10] | Untested |
+| ALE, evidence write (`record_puzzle_evidence`) | Live, realm-agnostic, fires on every puzzle solve already [reported, LAI-10] | Same | Same |
+| DAD (dynamic adventure direction) | Reference module exists (`dad/cove.py`), flag off, **not a production caller** [reported, LAI-09/LAI-10] | **No Firepeak module exists** [reported, LAI-09] | **No module exists** [reported, LAI-09] |
+| EML (mechanics registry) | Covered by Cove's puzzle kinds (implicit in Cove tests) | **Coverage for VALVE_SEQUENCE/OBSERVE_FEATURES/PLACE_PLATFORMS unconfirmed** — risk, not assumed [reported, LAI-09] | **Coverage for the realm's kinds unconfirmed** |
+| NBDE (NPC) | Adopted and wired (`pip_content.py`); client decor still carries catalog-era ids, dialogue-vs-decor not confirmed [reported, LAI-12] | Adopted and wired **for the Heart only** (`firepeak_content.py`); the volcano's Professor Ember is still client-side TS, no Django NBDE content [reported, LAI-12] | Adopted and wired, 10 NPCs (`north_pole_content.py`) [reported, LAI-12] |
+| QPE (quest registry) | Registered chain, **no client or realm caller**; no registered prerequisite chain for the Cove itself [reported, LAI-12] | Registered chain (`the-volcano-awakens` → `the-heart-of-firepeak`); **two sources of truth** for the Heart's unlock (QPE prerequisite and `FIREPEAK_VOLCANO_AWAKENED`) not shown to always agree [reported, LAI-12] | Registered chain, 9 linear quests; the only realm with a QPE test (`test_qpe_cross_realm_db.py:82`) [reported, LAI-12] |
+| OIE (object interaction) | Registry mounted, **no UI consumer** outside the dev playground [reported, LAI-09/LAI-10] | Not mounted | Not mounted |
+| LWE (living world) | Not mounted | Not mounted | Not mounted; flagged in NGE docs as risk of doubling snow/ash if ever added [reported, LAI-10] |
+| CAPE (content authoring) | Available, not applicable (layout is code per CLAUDE.md §20) [reported, LAI-12] | Available, not applicable | Available, not applicable |
+
+**Reading the matrix:** WSE, ALE-write and NBDE are already realm-agnostic in code and wired for
+all three; what's missing for Firepeak and North Pole is realm-specific **test coverage**, not new
+engine code. DAD, OIE and LWE have no authored use in Firepeak or North Pole today, so under the
+"adopt only where a genuine authored use exists" rule, none of the three needs new code there this
+phase. QPE is out of scope by the owner's standing rule (server-side only).
+
+## 2. North Pole applicability decision — recommend: defer
+
+North Pole has the same generic WSE/ALE-write/NBDE code coverage as Treasure Cove and Firepeak,
+but: zero DAD content, zero realm-specific WSE/ALE tests, and (per the NGE docs) the highest
+environmental-effects risk if OIE/LWE adoption is ever considered there [reported, LAI-10/LAI-12].
+**Recommendation:** North Pole's test-parity work comes *after* Firepeak's (section 3), not in
+parallel, matching the owner's own numbering (3rd priority) and the "genuine authored use" rule —
+there is no realm-specific authored engine use in North Pole today for a test to even target until
+Firepeak's pattern is proven once. This is a sequencing recommendation, not a blocker: nothing
+stops North Pole work starting once Firepeak's test-parity PR lands and its pattern holds.
+
+## 3. Vertical-slice test specs
+
+**Shared template** (converged independently by LAI-09, LAI-10, LAI-11 and LAI-12's sections; the
+Cove's `test_wse_treasure_cove.py`/`test_ale_treasure_cove.py` are the existing reference):
+
+1. Persistence across refresh, relogin and child switch (no client-storage dependency).
+2. Checkpoint/restart: resume at the saved checkpoint; Start Over refused server-side when
+   `mayStartNew` is false; unrelated progress, quests, items and mastery survive.
+3. Replay: a completed chest/puzzle/adventure replays with no duplicate reward or double-counted
+   world change.
+4. Flag-off byte-identical: bootstrap/session/region-state bodies unchanged with every relevant
+   flag off.
+5. Hint fallback: ALE off or unavailable falls back to the authored hint level, never raises it,
+   never crashes.
+6. EML disabled-registry fallback: an unregistered mechanic kind is refused at both the validator
+   and runtime grading, not silently mishandled.
+7. Jump-dependent kinds (`PLACE_PLATFORMS`, `VALVE_SEQUENCE`) are excluded from any engine
+   selection that has a non-jump-route requirement, not silently offered (jumping standard).
+8. Sibling and cross-family isolation: a sibling sees no leaked state; another family gets 404.
+9. One NPC-hint call through the real route per realm, asserting the same `ai.safety`/`ai.audit`
+   shape with no child-identifying fields (parity check, not new work — the pipeline is shared).
+
+**Treasure Cove — extend, don't rebuild.** The Cove already has 1, 2 (partially), 4 and 5 via
+existing WSE/ALE tests. The concrete gap (LAI-09's spec, not yet built): a new
+`test_world_state_persistence_cove_leap.py`, modeled on the proven `#641` pattern but exercising
+the **real** Cove chest (`TREASURE_RUSH_COVE_CHEST_OPENED`) and Pirate's Leap riddle bridge
+(`PIRATES_LEAP_RIDDLE_SOLVED`, `PIRATES_LEAP_CHEST_OPENED`) instead of a synthetic Welcome Harbor
+unlock, covering points 1, 3 and 8 above through real server-graded actions. Full fixture and case
+list is in LAI-09's section, available on request; not duplicated here to keep this doc a plan,
+not a spec.
+
+**Firepeak — build, following the Cove pattern.** No new engine code needed (section 1): the gap
+is a Firepeak-scoped copy of `test_wse_treasure_cove.py`/`test_ale_treasure_cove.py` against the
+Heart's real content (the lever/chain lava-crossing bridge puzzle), covering points 1–4 above.
+**Precondition, flagged by both LAI-09 and LAI-10 as the likely actual blocker:** confirm with
+LAI-11 (EML owner) that `VALVE_SEQUENCE`, `OBSERVE_FEATURES` and `PLACE_PLATFORMS` are registered
+mechanics for the relevant age bands before writing this test — if they are not, the test should
+assert the correct refusal (`MECHANICS_UNAVAILABLE`), not be written as if the engine already
+grades those kinds.
+
+## 4. Dependency graph and dependency-ordered plan
+
+```
+(0) Rebase the integration branch on current main before further doc landings
+     |
+(1) #707 (movement/OIE/checkpoint audit) ---- no dependency, ready now
+     |
+(2) EML mechanic-kind confirmation (LAI-11) -- blocks (3)
+     |
+(3) Firepeak WSE/ALE test-parity PR (new) ---- depends on (2)
+     |
+(4) North Pole test-parity PR (new, deferred) - depends on (3) landing + holding
+     |
+(5) Cove persistence gap test (LAI-09's spec) - independent, can run parallel to (2)-(4)
+     |
+(6) Welcome Harbor / Pirate Builder Bay regression confirmation -- depends on (3),(5) landing
+     (confirm flag-off byte-identical still holds; no new code expected)
+
+Separately, not gating the above:
+- #656 (card #587/B1 NPC provenance) -- depends on LAI-13 pushing a new head; re-review required
+- NGE-WSE-G1 ticket (lastCheckpointId) -- filed, not scheduled; triggers only when a 3D scene
+  first renders under an AdventureEntryGrant (none of the three realms do today)
+```
+
+## 5. The 17 "awaiting integration" Development-Complete cards — none are in Phase 1 scope
+
+Cross-checked against `docs/status/dc-reconciliation-2027-01-01.md` **[verified, LAI-14]**: all 17
+belong to engines or cards this phase's rules explicitly keep out of Treasure
+Cove/Firepeak/North Pole:
+
+| Cards | Engine | Why out of scope this phase |
+|---|---|---|
+| #490, #491, #492, #497 | QPE | Owner rule: server-side only this phase; no client mount or bridge |
+| #525, #528, #529, #530, #531, #532, #533 | LWE | Zero presence in the three target realms; its only mount is Pirate Builder Bay |
+| #573, #574, #575, #576 | CAE | Avatar system, realm-independent; needs LAI-13's integrated-head run, not realm adoption |
+| #485 | OIE | No authored use in any of the three realms (section 1); stays as-is |
+| #74 | Learning Journey API | Not an engine-adoption card; needs a mounted UI or the owner's acceptance of the API alone |
+
+**Conclusion:** this plan recommends no change to any of the 17 cards' reconciliation category.
+They stay exactly where `dc-reconciliation-2027-01-01.md` placed them.
+
+## 6. Open PRs — exact-head review **[verified, LAI-14, `gh pr list`/`gh pr view`/`gh pr checks` today]**
+
+Six PRs are open right now (besides this plan's own PR): this section covers all of them, as the
+manager asked, including the two I authored myself (#708, #709 is LAI-13's, not mine — see below).
+
+| PR | Author | Head | Base | CI | My read |
+|---|---|---|---|---|---|
+| **#707** `docs/REA-lai11-movement-interaction-checkpoint` | LAI-11 | `e1fb081e`, 0 behind `main` | integration branch | All 3 jobs green on this exact head | Docs-only (movement/OIE/checkpoint audit + the NGE-WSE-G1 ticket text). Clean `merge-tree` against `main`. **Recommend: ready for the owner's "Merge #707."** No code risk. |
+| **#656** `fix/npc-1-admin-spec-provenance` | LAI-13 | `e6f7438f`, 338 behind `main` | `main` | 3 jobs green, but on the **stale base** — not current evidence | **Not ready.** Root cause understood (the NPC route correctly 404s a locked secret Place), but the test-side fix (fixture Place `clockwork-harbor`, a locked-child-still-404s assertion) is prepared locally by LAI-13 and **not pushed**. Per the owner's relayed instruction: review only the new head once pushed — Fossil Ridge's lock behavior, the acceptance-test fix, licensing regression coverage, 3 green CI on that head, remaining acceptance failures. **No merge recommendation until that happens.** |
+| **#708** `test(analytics): B9 — fix calendar-drift fixtures` | **Me (this session, Agent 6/LAI-14)** | `f858a7bd` | `main` | Pending (just opened) | **Authored by me; not a duplicate.** `PRODUCTION_READINESS.md`'s B9 item asked to scan other apps' ISO-date fixtures for the same calendar-drift pattern #666 fixed in analytics; this *is* that scan (assets/scoring/jobs/ai/users all checked and found safe) plus the one live fix found (`test_api.py`, `test_signals.py` still had #666's pre-fix constants). This closes B9 rather than duplicating it. Self-review would be a conflict of interest — flagging for another agent or the owner to confirm before merge, same bar as anyone else's PR. |
+| **#709** `docs: correct stale branch/merge references from LAI-13 Owner QA shard follow-ups` | LAI-13 (Agent 5) | `ccd3ffd0` | `main` | Pending (just opened) | **Not a duplicate of the 2027-01-01 DC reconciliation doc.** Different scope: it closes out three specific stale-reference items (1, 2, 4) flagged in the earlier 2026-12-20 `docs/status/oqa-shards/lai-13.md` shard — a deleted-branch reference in a QA guide and two "not merged" notes for Lambda processing work PR #71 already merged. It deliberately defers item 3 (Trello description text) until I verify those closures, which is still open on my side. Docs-only, no code/test/AWS change. No objection on content; awaiting its own CI. |
+| **#710** `docs: LAI-15 QA packages draft` | LAI-15 (Agent 7) | `394ddcb3` | `main` | Pending (just opened) | Input this plan already cites in section 8. Docs-only. No objection on content; awaiting its own CI. |
+
+`#660` (QPE journal retirement) and `#384` (platform-motion engine hosting) are both **closed**,
+per the owner's 2027-01-01 and 2026-12-13 rulings respectively; this plan does not propose
+reopening either.
+
+## 7. Blockers and open risks
+
+| Id | Item | Owner of fix | State |
+|---|---|---|---|
+| R1 | EML mechanic-kind coverage for `VALVE_SEQUENCE`/`OBSERVE_FEATURES`/`PLACE_PLATFORMS` (Firepeak) and North Pole's kinds is unconfirmed | LAI-11 | Blocks step (3) of the plan |
+| R2 | WSE `region_state` shape may not generalize cleanly from Cove's chest model to Firepeak/North Pole's puzzle-kind variety (e.g. `VALVE_SEQUENCE` partial progress) | LAI-10 | Design check needed before (3)/(4) |
+| R3 | No per-realm flag granularity for WSE/DAD/EML/ALE; one flag flips all three realms at once, no canary path | owner | Open decision, not a code blocker for Phase 1's test-only scope |
+| R4 | Firepeak Heart unlock has two sources of truth (QPE prerequisite, `FIREPEAK_VOLCANO_AWAKENED` world-change); not shown to always agree | LAI-12 | Flagged, not yet a reproduced defect |
+| R5 | `#587`/B1: acceptance-suite NPC provenance fix not pushed | LAI-13 (push authorization needed) | Blocks #656 review (section 6) |
+| R6 | NGE-WSE-G1 (`lastCheckpointId` vs. the server checkpoint route) | LAI-10 (drafted), owner (file) | Latent; triggers only if a 3D scene renders under a grant — none of the three realms do today |
+| R7 | NBDE-16 placement exception: three owner options still open (exception now / Phase 2 client reads for two realms / Phase 2+3 everywhere) | owner | Open decision |
+| R8 | No call-count/latency budget exists for the NPC → WSE → DAD → EML/ALE chain if wiring ever turns `talk_to_npc` into a multi-hop round trip; worst case is North Pole (10 NPCs, 9-quest chain, 27 puzzles) | owner (decision), LAI-16 (measurement) | Not a Phase 1 blocker since DAD/OIE stay unwired this phase, but should gate any future wiring decision |
+| R9 | EML `report_*` would double-write evidence alongside legacy grading (`play.py`/`puzzles.grade`) if ever turned on without retiring or guarding legacy grading | owner | Not a Phase 1 blocker (EML stays observation-only, flag off) |
+
+## 8. Gaps in this version
+
+- **LAI-13's security/auth/deployment section** was not received as of this version.
+- **LAI-15's QA-package draft landed as draft PR #710** (`docs/status/2027-01-01-lai-15-qa-packages-draft.md`,
+  commit `394ddcb3`, base `main` `08148dd9`) after this plan was drafted; it is not yet folded in
+  here. Headline: 9 QA packages, none backed by a Playwright/browser/device run yet — that gap,
+  not any one package, is the largest single item feeding release readiness. It also corrects
+  terminology this plan should adopt: **Treasure Cove is a sub-region of Pirate Builder Bay**
+  (Island → Pirate Builder Bay → Treasure Cove), not a separate realm alongside it. A later
+  version of this plan should fold #710's package table in directly rather than restating it.
+- TR17–TR29 numbering remains unresolved (the owner's original numbering is not recorded in the
+  repository or a readable Trello comment on #111/#222/#589) — carried forward as an open owner
+  decision, not resolved here.
+- This plan does not itself open, rebase, or push any new code branch for steps (2)–(6) of
+  section 4; those remain to be built once the owner approves this plan.
+
+## 9. Outstanding owner decisions (this plan's own list, supersedes nothing in `PRODUCTION_READINESS.md`)
+
+1. Approve or amend this plan's sequencing (section 4) and the North Pole deferral (section 2).
+2. R3: per-realm flag granularity vs. a single release-wide flag per engine.
+3. R7: NBDE-16 placement exception, one of three options.
+4. Confirm the TR18–TR29 numbering mapping (unresolved, carried from `PRODUCTION_READINESS.md`).
+5. Merge #707 (section 6) once the owner reviews this plan; hold #656 until LAI-13 pushes.
