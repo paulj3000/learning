@@ -8,14 +8,22 @@
   moved, no flag was changed, nothing was deployed. #711 (this PR) stays draft until the owner
   says "Merge 711."
 - **Written against:** `main` `08148dd9`; the integration branch
-  `integration/realm-engine-adoption-firepeak-treasure-cove` at `83453667` (85 commits behind
-  `main`, 8 ahead; `git merge-tree` against `main` shows no conflict markers).
+  `integration/realm-engine-adoption-firepeak-treasure-cove`, originally at `83453667`, now
+  **rebased onto `fd884102`** after the owner's "Merge 707" (the merge commit of #707 into that
+  branch, verified independently: `fd884102`'s two parents are `83453667` and #707's head
+  `e1fb081e`; the integration branch is now 0 behind `main`, 10 ahead; `git merge-tree` against
+  `main` shows no conflict markers). Step (0) of section 4 (rebasing the integration branch) is
+  therefore **done** — the owner's merge did it; no separate rebase PR is needed. One honest gap
+  flagged by Agent 8 (LAI-16): this repository's CI triggers on PRs and pushes to `main`, not on
+  `integration/*` pushes, so there is no CI run against `fd884102` itself — the closest evidence
+  is that `fd884102` is content-identical to `e1fb081e` (which had 3 green CI) plus the two
+  pre-existing integration-branch-only docs, so no new risk, but "3 green CI on the exact new
+  integration head" is not literally true.
 - **Assembled by:** LAI-14 (this agent, `feature/lai-06-agent6`/`docs/REA-lai14-adoption-matrix-plan`),
   from its own direct checks (marked **[verified]**) plus sections sent by LAI-09, LAI-10, LAI-11,
   LAI-12 and LAI-16, relayed through the manager session (marked **[reported]**, not
-  independently re-verified by me unless noted). LAI-13's security/auth/deployment section and
-  LAI-15's QA-package draft were not received as of this version; their gaps are listed in
-  section 8.
+  independently re-verified by me unless noted). LAI-13's security/auth/deployment section was not
+  received as of this version; the gap is listed in section 10.
 - **Scope, per the owner's relayed priority order:** (1) Treasure Cove, (2) Firepeak, (3) North
   Pole only where an engine has a genuine authored use, (4) Welcome Harbor and Pirate Builder Bay
   regression. QPE stays server-side only this phase (no client mount, no journal bridge). No new
@@ -101,7 +109,7 @@ grades those kinds.
 ## 4. Dependency graph and dependency-ordered plan
 
 ```
-(0) Rebase the integration branch on current main before further doc landings
+(0) Rebase the integration branch on current main -- DONE via the owner's "Merge 707" (fd884102)
      |
 (1) #707 (movement/OIE/checkpoint audit) ---- no dependency, ready now
      |
@@ -147,7 +155,7 @@ mine — see below).
 
 | PR | Author | Head | Base | CI | My read |
 |---|---|---|---|---|---|
-| **#707** `docs/REA-lai11-movement-interaction-checkpoint` | LAI-11 | `e1fb081e`, 0 behind `main` | **integration branch (85 behind `main`)**, not `main` | All 3 jobs green on this exact head | Docs-only (movement/OIE/checkpoint audit + the NGE-WSE-G1 ticket text). Clean `merge-tree` against `main` despite the stale base. **Recommend: ready for the owner's "Merge #707," but only after step (0) of section 4 (rebasing the integration branch on current `main`) — merging onto a base 85 commits stale first is the wrong order even though the content itself is clean.** No code risk either way. |
+| **#707** `docs/REA-lai11-movement-interaction-checkpoint` | LAI-11 | `e1fb081e` | integration branch | 3 jobs green | **Merged** by the owner's "Merge 707," producing `fd884102`. No longer open; see the header note above for the post-merge verification (LAI-16, independently confirmed by me via `git rev-list`/`merge-tree`). |
 | **#656** `fix/npc-1-admin-spec-provenance` | LAI-13 | `e6f7438f`, 338 behind `main` | `main` | 3 jobs green, but on the **stale base** — not current evidence | **Not ready.** Root cause understood (the NPC route correctly 404s a locked secret Place), but the test-side fix (fixture Place `clockwork-harbor`, a locked-child-still-404s assertion) is prepared locally by LAI-13 and **not pushed**. Per the owner's relayed instruction: review only the new head once pushed — Fossil Ridge's lock behavior, the acceptance-test fix, licensing regression coverage, 3 green CI on that head, remaining acceptance failures. **No merge recommendation until that happens.** |
 | **#708** `test(analytics): B9 — fix calendar-drift fixtures` | **Me (this session, Agent 6/LAI-14)** | `f858a7bd` | `main` | Pending (just opened) | **Authored by me; not a duplicate.** `PRODUCTION_READINESS.md`'s B9 item asked to scan other apps' ISO-date fixtures for the same calendar-drift pattern #666 fixed in analytics; this *is* that scan (assets/scoring/jobs/ai/users all checked and found safe) plus the one live fix found (`test_api.py`, `test_signals.py` still had #666's pre-fix constants). This closes B9 rather than duplicating it. **Self-review is a conflict of interest: per the manager, Agent 4 (LAI-12) must review this exact head before any merge word, not me.** |
 | **#709** `docs: correct stale branch/merge references from LAI-13 Owner QA shard follow-ups` | LAI-13 (Agent 5) | `ccd3ffd0` | `main` | Pending (just opened) | **Not a duplicate of the 2027-01-01 DC reconciliation doc.** Different scope: it closes out three specific stale-reference items (1, 2, 4) flagged in the earlier 2026-12-20 `docs/status/oqa-shards/lai-13.md` shard — a deleted-branch reference in a QA guide and two "not merged" notes for Lambda processing work PR #71 already merged. It deliberately defers item 3 (Trello description text) until I verify those closures, which is still open on my side. Docs-only, no code/test/AWS change. No objection on content; awaiting its own CI. |
@@ -163,7 +171,7 @@ imprecise reference to the 2026-12-13 parking date) — this plan does not propo
 
 | Id | Item | Owner of fix | State |
 |---|---|---|---|
-| R1 | EML mechanic-kind coverage for Firepeak/North Pole | LAI-11 | **Resolved, 2027-01-01.** Agent 3 confirmed all seven named kinds (`VALVE_SEQUENCE`, `OBSERVE_FEATURES`, `PLACE_PLATFORMS`, `COLLECT_OBJECT`, `RETURN_TO_NPC` for Firepeak; `CHOOSE_ANSWER`, `ORDER_SEQUENCE` for North Pole) are registered in `mechanics.py`'s `PUZZLE_LIBRARY` and valid for every age band (the registry doesn't gate by band; content gaps like Firepeak's missing Sprouts content are an authoring decision, not a registry limit). One related finding, not a new blocker: `select.py:205`'s `_mechanic()` catches `LookupError` and returns `None` silently with no coded reason — worth a follow-up to give that an explicit reason code before anything depends on distinguishing "no mechanic" from "flag off," but it doesn't block step (3). **Step (2) is done; step (3) is unblocked.** |
+| R1 | EML mechanic-kind coverage for Firepeak/North Pole | LAI-11 | **Resolved, 2027-01-01.** Agent 3 confirmed all seven named kinds (`VALVE_SEQUENCE`, `OBSERVE_FEATURES`, `PLACE_PLATFORMS`, `COLLECT_OBJECT`, `RETURN_TO_NPC` for Firepeak; `CHOOSE_ANSWER`, `ORDER_SEQUENCE` for North Pole) are registered in `mechanics.py`'s `PUZZLE_LIBRARY` and valid for every age band (the registry doesn't gate by band; Firepeak's missing Sprouts content is a **deliberate, documented exclusion** — `adventure-standard.md:66`, `MVP_PLAYABILITY_OWNER_QA.md` D-5, server-enforced per `NAVIGATION_DESTINATION_MATRIX.md:357` — not an open gap or a registry limit; FP2-O4 only asks whether a *future* 2.0 Firepeak course should add a hazard-free Sprout route, per LAI-10's correction). One related finding, not a new blocker: `select.py:205`'s `_mechanic()` catches `LookupError` and returns `None` silently with no coded reason — worth a follow-up to give that an explicit reason code before anything depends on distinguishing "no mechanic" from "flag off," but it doesn't block step (3). **Step (2) is done; step (3) is unblocked.** |
 | R2 | WSE `region_state` shape may not generalize cleanly from Cove's chest model to Firepeak/North Pole's puzzle-kind variety (e.g. `VALVE_SEQUENCE` partial progress) | LAI-10 | Design check needed before (3)/(4) |
 | R3 | No per-realm flag granularity for WSE/DAD/EML/ALE; one flag flips all three realms at once, no canary path | owner | Open decision, not a code blocker for Phase 1's test-only scope |
 | R4 | Firepeak Heart unlock has two sources of truth (QPE prerequisite, `FIREPEAK_VOLCANO_AWAKENED` world-change); not shown to always agree | LAI-12 | Flagged, not yet a reproduced defect |
@@ -205,9 +213,9 @@ release readiness, and it sits alongside, not inside, this plan's code-dependenc
 
 | Step (section 4) | Task | Owner | Form |
 |---|---|---|---|
-| (0) | Rebase `integration/realm-engine-adoption-firepeak-treasure-cove` on current `main` | Agent 8 (LAI-16) | Direct push to the integration branch (no PR needed for a rebase of a branch they don't exclusively own — coordinate before pushing) |
-| (2) | Confirm EML mechanic-kind coverage for Firepeak/North Pole puzzle kinds (R1) | Agent 3 (LAI-11) | Finding, posted back to this thread; code only if a gap is found |
-| (3) | Firepeak WSE/ALE test-parity PR | Agent 2 (LAI-10) | Draft PR, depends on (2) clearing |
+| (0) | Rebase `integration/realm-engine-adoption-firepeak-treasure-cove` on current `main` | — | **Done**, via the owner's "Merge 707" (superseded Agent 8's planned separate rebase PR) |
+| (2) | Confirm EML mechanic-kind coverage for Firepeak/North Pole puzzle kinds (R1) | Agent 3 (LAI-11) | **Done** — all named kinds registered and band-unrestricted |
+| (3) | Firepeak WSE/ALE test-parity PR | Agent 2 (LAI-10) | Draft PR, unblocked now |
 | (4) | North Pole test-parity PR | — (deferred, see section 2) | Not started |
 | (5) | Cove persistence gap test (`test_world_state_persistence_cove_leap.py`) | Agent 1 (LAI-09) | Draft PR, independent of (2)–(4) |
 | (6) | Welcome Harbor / Pirate Builder Bay regression confirmation | — | After (3) and (5) land |
@@ -233,4 +241,5 @@ I will review each new head at its exact SHA as these land, same bar as section 
 4. Confirm the TR18–TR29 numbering mapping (unresolved, carried from `PRODUCTION_READINESS.md`). **Open.**
 5. R4: Firepeak Heart's canonical unlock source (QPE prerequisite vs. the `FIREPEAK_VOLCANO_AWAKENED`
    world-change). **Open.**
-6. "Merge #707" (section 6), after step (0)'s rebase. **Open.**
+6. ~~"Merge #707" (section 6), after step (0)'s rebase.~~ **Done** — the owner merged #707
+   directly (`fd884102`); step (0) turned out to be the same action.
