@@ -1,8 +1,10 @@
 # Movement defects, campfire and feather: owner QA guide (2026-11-15)
 
-Branch: `feature/treasure-rush-palm-trees`. Decision: ADR-060 (Proposed). Status: development
-complete and unit-tested; **not seen in a browser, on a device or with a gamepad**; owner QA
-pending. Nothing deployed; no AWS change.
+Branch: merged to `main` via PR #36 (`03f2b589`) and PR #44 (`09bf988e`); this guide originally
+named `feature/treasure-rush-palm-trees`, which no longer exists (2027-01-01 correction, LAI-13
+Owner QA reconciliation follow-up). Decision: ADR-060 (Proposed). Status: development complete
+and unit-tested; **not seen in a browser, on a device or with a gamepad**; owner QA pending.
+Nothing deployed; no AWS change.
 
 ## 1. What changed and why
 
@@ -44,11 +46,11 @@ the Pixor CC0 GLB instead), the game draws its primitive feather. No model file 
 From the repository root, with your local PostgreSQL running (`make up`):
 
 ```bash
-git fetch origin feature/treasure-rush-palm-trees
+git fetch origin main
 ```
 
 ```bash
-git checkout feature/treasure-rush-palm-trees && git pull --ff-only origin feature/treasure-rush-palm-trees
+git checkout main && git pull --ff-only origin main
 ```
 
 ```bash
