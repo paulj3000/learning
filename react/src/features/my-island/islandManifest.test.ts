@@ -10,7 +10,7 @@ import {
   buildSourceLocationManifests,
 } from '../island-map/three/runtime/manifests';
 import { SOURCE_EXTENSION_IDS, SOURCE_WORLD_EXTENSIONS } from '../island-map/three/extensions';
-import { MY_ISLAND_REGION_ID } from './config';
+import { MY_ISLAND_ENABLED, MY_ISLAND_REGION_ID } from './config';
 import { MY_ISLAND_SLOTS_EXTENSION_ID } from './islandSlotsExtensionId';
 import { MY_ISLAND_CHECKPOINTS } from './islandCheckpoints';
 import {
@@ -144,10 +144,11 @@ describe('My Island registration is flag-conditional (MLI-06, flag off is regres
     expect(buildSourceCheckpoints(true).at(-1)!.id).toBe('my-island:spawn-dock');
   });
 
-  it('the flag is off in this test build: the live lists carry no island and no island extension', () => {
-    expect(SOURCE_EXTENSION_IDS).not.toContain(MY_ISLAND_SLOTS_EXTENSION_ID);
-    expect(SOURCE_WORLD_EXTENSIONS.get(MY_ISLAND_SLOTS_EXTENSION_ID)).toBeUndefined();
-    expect(SOURCE_LOCATION_MANIFESTS.map((m) => m.regionId)).not.toContain(MY_ISLAND_REGION_ID);
-    expect(ALL_CHECKPOINTS.some((c) => c.regionId === MY_ISLAND_REGION_ID)).toBe(false);
+  it('the live lists agree with the build flag: the island and its extension are there only when it is on', () => {
+    const on = MY_ISLAND_ENABLED;
+    expect(SOURCE_EXTENSION_IDS.includes(MY_ISLAND_SLOTS_EXTENSION_ID)).toBe(on);
+    expect(SOURCE_WORLD_EXTENSIONS.get(MY_ISLAND_SLOTS_EXTENSION_ID) !== undefined).toBe(on);
+    expect(SOURCE_LOCATION_MANIFESTS.map((m) => m.regionId).includes(MY_ISLAND_REGION_ID)).toBe(on);
+    expect(ALL_CHECKPOINTS.some((c) => c.regionId === MY_ISLAND_REGION_ID)).toBe(on);
   });
 });

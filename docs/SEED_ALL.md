@@ -140,6 +140,9 @@ a new `seed_*`, `publish_*`, `ensure_*`, `import_*`, `backfill_*`, `add_*`, `loa
 | `add_pip_pirate_variant` | Needs the owner's model file (--file); a one-off. |
 | `backfill_castle_keepsakes` | Writes child progress records; an operator decision (--apply). |
 | `backfill_bridge_repairs` | Writes child progress records; an operator decision (--apply). |
+| `seed_npc_bolt` | DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet. |
+| `seed_npc_harbor_master` | DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet. |
+| `seed_npc_ticktock` | DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet. |
 | `seed_my_island` | Flag-off, local only; dry run unless --apply. |
 
 ## Migrations that carry data

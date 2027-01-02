@@ -443,6 +443,8 @@ STEPS: tuple[Step, ...] = (
     ),
 )
 
+_DRAFT_HARBOUR = "DRAFT only (NBDE-16 phase 1): staff promote it; no runtime switch yet."
+
 #: Setup-looking commands that `seed_all` never runs, each with the reason.
 EXCLUDED: dict[str, str] = {
     "import_assets": "Needs a source (--from-bundled or --from-amplify) the operator names.",
@@ -457,6 +459,9 @@ EXCLUDED: dict[str, str] = {
     "add_pip_pirate_variant": "Needs the owner's model file (--file); a one-off.",
     "backfill_castle_keepsakes": "Writes child progress records; an operator decision (--apply).",
     "backfill_bridge_repairs": "Writes child progress records; an operator decision (--apply).",
+    "seed_npc_bolt": _DRAFT_HARBOUR,
+    "seed_npc_harbor_master": _DRAFT_HARBOUR,
+    "seed_npc_ticktock": _DRAFT_HARBOUR,
     "seed_my_island": "Flag-off, local only; dry run unless --apply.",
 }
 

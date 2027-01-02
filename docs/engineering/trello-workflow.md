@@ -82,6 +82,11 @@ blockers: []
 The block holds facts only. `implementation_commit` and `pull_request` are filled only once they
 exist on GitHub.
 
+Below the ticket block, the description of an active card states its current state in the fixed
+headings of [templates/trello-card-description.md](templates/trello-card-description.md). The ticket
+block stays and wins where the two overlap. History stays in comments, and the old description is
+posted as a snapshot comment before it is rewritten.
+
 ## Ticket ids
 
 Existing prefixes, in use on the board and in the repository:

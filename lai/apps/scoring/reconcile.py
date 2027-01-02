@@ -31,20 +31,63 @@ class ReconcileResult:
     new_entries: tuple[AwardLedgerEntry, ...] = ()
 
 
-def plan(child, policy) -> tuple[int, list[ledger.Planned]]:
-    specs = policy.rule_specs()
+def _unerased_facts(child) -> tuple[list, int]:
+    """The child's facts minus those whose source a parent erased, and how many were dropped."""
     erased = erasure.erased_hashes(child)
-    facts = [
-        fact
-        for fact in collectors.collect(child)
-        if erasure.source_hash(fact.source_kind, fact.source_ref) not in erased
-    ]
-    planned = [
+    facts = collectors.collect(child)
+    kept = [f for f in facts if erasure.source_hash(f.source_kind, f.source_ref) not in erased]
+    return kept, len(facts) - len(kept)
+
+
+def _planned(facts, policy) -> list[ledger.Planned]:
+    specs = policy.rule_specs()
+    return [
         ledger.Planned(fact=fact, decision=decision)
         for fact in facts
         for decision in rules.decide(specs, fact)
     ]
-    return len(facts), planned
+
+
+def plan(child, policy) -> tuple[int, list[ledger.Planned]]:
+    facts, _ = _unerased_facts(child)
+    return len(facts), _planned(facts, policy)
+
+
+@dataclass(frozen=True)
+class DryRun:
+    """What a reconcile would do for one child. Counts only; nothing is written."""
+
+    facts: int = 0
+    skipped_erased: int = 0
+    would_record: int = 0
+    by_currency: tuple[tuple[str, int], ...] = ()
+
+
+def dry_run(child, policy) -> DryRun:
+    """The same path as `reconcile_child` (collect, drop erased sources, decide), stopped before
+    the write. `would_record` counts only awards the ledger does not already hold, so after a real
+    run it is 0. Never takes a lock or writes."""
+    facts, skipped = _unerased_facts(child)
+    planned = _planned(facts, policy)
+    held = set(
+        AwardLedgerEntry.objects.for_child(child)
+        .filter(idempotency_key__in=[p.decision.idempotency_key for p in planned])
+        .values_list("idempotency_key", flat=True)
+    )
+    new: dict[str, int] = {}
+    seen = set(held)
+    for item in planned:
+        key = item.decision.idempotency_key
+        if key in seen:
+            continue
+        seen.add(key)
+        new[str(item.decision.currency)] = new.get(str(item.decision.currency), 0) + 1
+    return DryRun(
+        facts=len(facts),
+        skipped_erased=skipped,
+        would_record=sum(new.values()),
+        by_currency=tuple(sorted(new.items())),
+    )
 
 
 def reconcile_child(child, *, policy_key: str = policies.DEFAULT_KEY) -> ReconcileResult:

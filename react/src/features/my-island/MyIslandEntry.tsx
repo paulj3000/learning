@@ -6,8 +6,7 @@ import { MY_ISLAND_REGION_ID } from './config';
 /**
  * MLI-06 (D7): the child's way into My Island, on the child homepage next to the Realm Explorer.
  * An ordinary link to the generic 3D route, so entry, return and the standard exit all use the
- * existing navigation. The caller mounts it only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly
- * `true`; this component holds no flag logic and no child data.
+ * existing navigation. The caller mounts it only when `VITE_LAI_MY_ISLAND_ENABLED` is on (not `false`; see config.ts); this component holds no flag logic and no child data.
  */
 export function MyIslandEntry({ childId }: { childId: string }) {
   return (

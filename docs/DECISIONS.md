@@ -114,7 +114,7 @@ This file is the single authoritative ADR log. The registry below lists every id
 | ADR-089 | DAD orchestration and plan validation (dad.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-12 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-090 | Next-generation engine layering, feature flags and production independence (nge.v0) | Reserved | `docs/NGE-00-audit-contracts` (LAI-14, NGE-00 NPrs5uVP); owner LAI-14 | Reserved 2026-12-16 by LAI-14 for the next-generation engines (directive 2026-12-16); `docs/engineering/integration/next-generation-engines.md` section 9 (on `docs/NGE-00-audit-contracts`, PR #532, until it merges); registry-only merge approved by the owner (N2). The decision text (`ADR-NNN` on its branch) lands with its pull request |
 | ADR-091 | Centralized Quest and Progression Engine service boundary (qpe.v0) | Proposed | `feature/QPE-00-quest-progression-engine` (QPE-00; PR #555) | Reserved 2026-12-17 by QPE-00 (PR #554). Proposed 2026-12-17. Builds on ADR-019, ADR-033, ADR-047. Merged into `integration/deep-space-nine` |
-| ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1) | Reserved | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00; PR #556) | Reserved 2026-12-17 by NBDE-00. Decision text at `docs/nbde/ADR-092-nbde.md`. Merged into `integration/deep-space-nine` |
+| ADR-092 | NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1) | Proposed | `feature/NBDE-00-npc-behavior-dialogue-engine` (NBDE-00; PR #556) | Reserved 2026-12-17 by NBDE-00. Proposed 2026-12-31: the registry row said Reserved while the decision text already said Proposed, and this file had no section; the section is added here. Decision text in this file and at `docs/nbde/ADR-092-nbde.md`. Owner acceptance pending. Merged into `integration/deep-space-nine` |
 | ADR-093 | Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0) | Proposed | `feature/LWE-00-living-world-engine` (LWE-00; PR #557) | Reserved 2026-12-17 by LWE-00. Decision text in this file and at `docs/lwe/ADR-093-lwe.md`. Merged into `integration/deep-space-nine` |
 | ADR-094 | Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0) | Proposed | `feature/OIE-00-object-interaction-engine` (OIE-00; PR #558) | Reserved 2026-12-17 by OIE-00. Decision text in this file. Merged into `integration/deep-space-nine` |
 | ADR-095 | Learning Analytics Engine (LAE): centralized educational evidence aggregation, skill mastery reporting and parent learning insights | Proposed | `feature/LAE-00-learning-analytics-engine` (LAE-00; PR #559) | Reserved 2026-12-17 by LAE-00. Numbers 091-094 in use by sibling DS9 branches. Full decision text in this file. Merged into `integration/deep-space-nine` |
@@ -5714,6 +5714,64 @@ new URL `children/{id}/quest-journal/`; new tests `test_qpe_service.py`. No new 
 No existing service, model or test is changed. Existing callers continue to work; QPE is
 additive. Realm-specific prerequisite logic can migrate to QPE calls incrementally.
 
+## ADR-092: NPC Behavior and Dialogue Engine: centralized NPC runtime, dialogue, behaviour state machine, and engine integration contracts (nbde.v1)
+
+Status: Proposed
+
+Full decision text: `docs/nbde/ADR-092-nbde.md`. This section is the registry summary, in the same
+format as ADR-091 and ADR-093. It records no new decision; where the two differ, the file under
+`docs/nbde/` is the text the NBDE-00 branch proposed.
+
+**Context.** The NPC Manager (`lai/apps/npcs/`, `react/src/features/npc-manager/`, built on ADR-054)
+already implements character identity, personas, model variants, placements, a behaviour state
+machine, dialogue, NPC-local flags, relationship level and immutable published releases. Three
+things needed a governance record: the next-generation and Deep Space Nine engines (ADR-086 to
+ADR-091) need declared integration contracts before their interfaces settle; the Living World Engine
+(ADR-093) must not couple to NPC state; and a first-generation React module (`features/npc/`)
+co-exists with the manager and has no retirement path.
+
+**Decision.** The NPC Manager is the NPC Behavior and Dialogue Engine (NBDE). No competing NPC
+runtime is introduced (nbde.v1, extending ADR-054):
+
+1. **Ownership.** The NBDE owns identity, profiles and personas, variants, placements, the behaviour
+   state machine, dialogue selection and traversal, NPC-local flags (`NpcConversationState`),
+   child-NPC relationship level, the AI hint pipeline and immutable releases. It does not own quest
+   lifecycle (QPE, ADR-091), world clock, weather or events (LWE, ADR-093), learning assessment
+   (ALE), puzzle mechanics (EML), adventure eligibility (DAD), checkpoint restore (WSE) or asset
+   versioning.
+2. **Quest hand-off.** `ChoiceAction.OFFER_QUEST` goes through an injected `QpeAdapter`
+   (`lai/apps/npcs/qpe_adapter.py`). QPE stays authoritative; an NPC never declares a quest complete
+   or issues a reward.
+3. **Next-generation engines.** One placeholder adapter per engine (`nge_adapters.py`), no-op safe
+   defaults until the engine's own ADR is decided.
+4. **LWE boundary.** A `LweScheduleHook` (`lwe_adapter.py`) is called only if one is registered;
+   otherwise authored behaviour applies. The LWE may read placements and never writes
+   `NpcBehaviorProfile` or `NpcConversationState`.
+5. **Legacy module.** `react/src/features/npc/` receives no new features and is retired when every
+   caller has migrated (`docs/nbde/NBDE-00-migration-matrix.md`).
+6. **Anchored NPCs.** `pirate-pip` stays anchored (stationary or reactive behaviour only, ADR-054);
+   the list is `lai/apps/npcs/validation/behavior.py`, and adding to it amends this ADR.
+7. **Contract version.** `CONTRACT_VERSION` in `vocabulary.py` stays `1`; a breaking change bumps it
+   and needs a full release cycle.
+
+**Alternatives.** The ADR text records none. Plausible ones, added by LAI-10 in the owner package
+(`docs/status/owner-decisions/ADR-091-096-owner-package.md`) and not part of the original text: a
+second NPC runtime beside the manager; keeping the legacy `features/npc` module indefinitely.
+
+**Recommendation.** Accept (LAI-10, owner package). The owner's preference for centralized NPC
+placement (#519) is consistent with it, and this ADR is the record of that preference. **Not accepted
+by this change.** Owner acceptance is pending and separate.
+
+**Consequences.** The NBDE is the governed form of the existing manager, not a new engine; each
+integration adds one adapter module. The legacy content path (Welcome Harbor, Pirate Builder Bay,
+Wonderwild, Dragon's Sanctuary, Fossil Ridge, Bolt's, Clockwork Harbor) needs a migration plan with
+justified exceptions, and the QPE, LWE and NGE adapters either get a caller or stay documented as
+contracts only. Adoption on main (audit, 2026-12-30): mounted in Treasure Rush, North Pole, Firepeak
+and the Castle; legacy elsewhere. The adapters have no importer outside `apps/npcs/tests`.
+
+**Affected tickets.** NBDE-00 (PR #556), NBDE-16 placements, the LAI-NPC series, CAE-04 (Pip,
+Quill, Orion looks, #609).
+
 ## ADR-093: Living World Engine: centralized world clock, day/night cycle, weather, atmospheric effects, environmental events, seasonal profiles and NPC scheduling context (lwe.v0)
 
 Status: Proposed
@@ -5755,9 +5813,9 @@ Status: Proposed
 
 ## ADR-094: Object Interaction Engine: unified interactable registry, focus system and cross-engine interaction contract (oie.v0)
 
-Status: Reserved
+Status: Proposed
 
-**Branch:** `feature/OIE-00-object-interaction-engine` (OIE-00). Reserved 2026-12-17; decision text lands with the pull request.
+**Branch:** `feature/OIE-00-object-interaction-engine` (OIE-00). Reserved 2026-12-17. Proposed: the decision text is in this section and the registry row says Proposed; this line said Reserved and is corrected 2027-01-01 (registry and section agree). Owner acceptance is pending and separate; this change accepts nothing.
 
 **Context.** The game engine has grown five independent interaction patterns: `ChestsService.requestOpen`, `CollectiblesService.collect`, `DoorsService.requestOpen`, `TriggersService.toggle`, and `CarryService.pickUp`. The React host cannot know which service to call for a focused object without coupling to every component type. Each component also independently determines focus range and prompt text, with no shared lifecycle. The upcoming QPE, NBDE and LWE engines need a stable contract for triggering interactions from quest events, NPC dialogue, and world-event signals, without importing every individual service.
 

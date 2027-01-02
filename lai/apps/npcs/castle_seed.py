@@ -30,6 +30,8 @@ from apps.npcs.publishing import PublishError, preview
 from apps.npcs.publishing import publish as publish_release
 from apps.npcs.vocabulary import CharacterStatus, DialogueMode
 
+NOTHING_READY = "there is no READY character to publish"
+
 
 class Prerequisite(LookupError):
     pass
@@ -55,7 +57,10 @@ def animation_map_for(content: ModuleType, model: ContentAsset) -> dict[str, str
 
 @transaction.atomic
 def seed_castle_npc(content: ModuleType, command: str) -> list[str]:
-    """Create the rows of `content` that do not exist yet. Returns what was created."""
+    """Create the rows of `content` that do not exist yet. Returns what was created.
+
+    A content module may set `STATUS` (default READY); the harbour characters (NBDE-16) set DRAFT
+    so a release never carries them until staff promote them in Django Admin."""
     definition, model, place = _prerequisites(content)
     created: list[str] = []
 
@@ -64,7 +69,7 @@ def seed_castle_npc(content: ModuleType, command: str) -> list[str]:
         defaults={
             "role": content.ROLE,
             "personality": dict(content.PERSONALITY),
-            "status": CharacterStatus.READY,
+            "status": getattr(content, "STATUS", CharacterStatus.READY),
             "dialogue_mode": DialogueMode.AUTHORED,
             "notes": f"Seeded by {command}.",
         },
@@ -147,11 +152,19 @@ def run_seed_command(
         cmd.stdout.write(f"{name}: unchanged (every row already exists).")
 
     result = preview()
-    if result.problems:
-        for problem in result.problems:
+    problems = list(result.problems)
+    draft_only = getattr(content, "STATUS", CharacterStatus.READY) == CharacterStatus.DRAFT
+    if draft_only and problems == [NOTHING_READY]:
+        # A DRAFT character is never in a release, so with nothing else READY there is no
+        # content to validate; that is the expected state, not a failure.
+        cmd.stdout.write("Validation: no problems (no READY character yet; DRAFT is not released).")
+        problems = []
+    elif problems:
+        for problem in problems:
             cmd.stdout.write(f"  problem: {problem}")
-        raise CommandError(f"Validation failed with {len(result.problems)} problem(s).")
-    cmd.stdout.write("Validation: no problems.")
+        raise CommandError(f"Validation failed with {len(problems)} problem(s).")
+    else:
+        cmd.stdout.write("Validation: no problems.")
 
     if not publish:
         return

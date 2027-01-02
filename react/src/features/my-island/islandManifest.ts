@@ -32,7 +32,7 @@ import {
  * arrives from the snapshot at run time and is drawn by `islandSlotView.ts`; the manifest holds the
  * ground, the routes, the five fixed sites, the spawn and the exit only.
  *
- * It is registered only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly `true`
+ * It is registered only when `VITE_LAI_MY_ISLAND_ENABLED` is on (not `false`; see config.ts)
  * (`manifests/index.ts`). With the flag off this module is never read into the scene list.
  *
  * Fixed daytime lighting (D11). No Living World, no weather, no timer. No model is drawn for any

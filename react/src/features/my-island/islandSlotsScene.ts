@@ -14,7 +14,7 @@ export { MY_ISLAND_SLOTS_EXTENSION_ID };
  * MLI-06: draws each landmark site from the child's island snapshot, on top of the manifest's own
  * flat plates. Nothing here is animated, so there is nothing for reduced motion to slow and no
  * frame callback is registered. It carries no game state and decides nothing. It is registered
- * only when `VITE_LAI_MY_ISLAND_ENABLED` is exactly `true`.
+ * only when `VITE_LAI_MY_ISLAND_ENABLED` is on (not `false`; see config.ts).
  *
  * Disposal: the plates' own geometry and materials are disposed, listeners are removed, and a
  * model that finishes loading after the visit has ended is never added. A loaded model's own
