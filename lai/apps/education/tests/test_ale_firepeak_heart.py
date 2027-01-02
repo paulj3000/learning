@@ -90,9 +90,8 @@ def start(client, child):
 
 
 def solve(client, child, session_id, puzzle_id, submission):
-    return post(
-        client, f"{base(child)}sessions/{session_id}/puzzles/{puzzle_id}/solve/", {"submission": submission}
-    )
+    url = f"{base(child)}sessions/{session_id}/puzzles/{puzzle_id}/solve/"
+    return post(client, url, {"submission": submission})
 
 
 def right_answer(kind, params):
@@ -126,7 +125,8 @@ def open_the_pattern_puzzle(client, child, band="PATHFINDER") -> str:
     child.save(update_fields=["age_band"])
     session_id = start(client, child)
     kind, params = _params(GATE_PUZZLE, band)
-    assert solve(client, child, session_id, GATE_PUZZLE, right_answer(kind, params)).json()["correct"]
+    outcome = solve(client, child, session_id, GATE_PUZZLE, right_answer(kind, params))
+    assert outcome.json()["correct"]
     return session_id
 
 
@@ -218,7 +218,7 @@ def test_m1_the_heart_is_part_of_cross_realm_progress(heart, m1, api):
     assert {"realm": REGION, "objectives": [OBJECTIVE], "known": 0} in state["realms"]
 
 
-# --- M0: every NGE flag off ------------------------------------------------------------------------
+# --- M0: every NGE flag off -----------------------------------------------------------------------
 
 
 def test_m0_heart_evidence_is_as_on_main_and_ale_reads_nothing(heart, settings, api):
@@ -234,7 +234,7 @@ def test_m0_heart_evidence_is_as_on_main_and_ale_reads_nothing(heart, settings, 
     assert ale.adaptive_enabled(child) is None
 
 
-# --- parental controls, isolation, logs -------------------------------------------------------------
+# --- parental controls, isolation, logs --------------------------------------------------------
 
 
 def test_the_parents_ai_switch_does_not_change_ale_which_calls_no_model(heart, m1, api):

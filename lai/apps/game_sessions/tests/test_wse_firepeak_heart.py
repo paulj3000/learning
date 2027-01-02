@@ -35,7 +35,7 @@ from apps.catalog.importer import import_content
 from apps.catalog.models import Location
 from apps.education.models import SkillEvidence
 from apps.game_sessions import wse
-from apps.game_sessions.models import AdventureSession, EndedReason, SessionKind, SessionStatus
+from apps.game_sessions.models import AdventureSession, EndedReason, SessionStatus
 from apps.inventory.models import GrantedRule, InventoryItem
 from apps.progression.models import WorldChange, WorldState
 from apps.progression.services import record_world_change
@@ -141,9 +141,8 @@ def scene(client, child, scene_id, **query) -> dict:
 
 
 def solve(client, child, session_id, puzzle_id, submission):
-    return post(
-        client, f"{base(child)}sessions/{session_id}/puzzles/{puzzle_id}/solve/", {"submission": submission}
-    )
+    url = f"{base(child)}sessions/{session_id}/puzzles/{puzzle_id}/solve/"
+    return post(client, url, {"submission": submission})
 
 
 def right_answer(kind, params):
@@ -399,7 +398,7 @@ def test_the_heart_is_reported_open_only_after_the_volcano_in_both_modes(heart, 
         assert REGION in wse.world_state(child)["unlocks"]["regions"]
 
 
-# --- 7. tenant isolation ---------------------------------------------------------------------------
+# --- 7. tenant isolation -------------------------------------------------------------------------
 
 
 def test_another_family_reaches_nothing(heart, api, mode):
@@ -409,7 +408,8 @@ def test_another_family_reaches_nothing(heart, api, mode):
     assert stranger.get(f"{base(child)}regions/{REGION}/").status_code == 404
     assert post(stranger, f"{base(child)}regions/{REGION}/session/").status_code == 404
     assert stranger.get(f"{base(child)}scenes/{REGION}/checkpoint/").status_code == 404
-    assert visit_action(stranger, child, session_id, "checkpoint", {"checkpointId": OVERLOOK}).status_code == 404
+    refused = visit_action(stranger, child, session_id, "checkpoint", {"checkpointId": OVERLOOK})
+    assert refused.status_code == 404
 
 
 def test_a_sibling_cannot_reach_this_childs_visit(heart, api, mode):
