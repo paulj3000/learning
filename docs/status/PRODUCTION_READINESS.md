@@ -150,9 +150,9 @@ Closed since the second version (so section 5d of that version no longer applies
 | B6 | D6: erased scoring awards come back on the next reconcile. Option A is approved for development and non-production testing; the backend is on `main` (#631). The privacy and legal question is open, so the migration must not reach a deployed database. | LAI-12 | LAI-14 | Open (owner and legal) |
 | B7 | Privacy Policy page, consent wording M1 to M8, breach process, privacy contact absent at `main` (drafts exist only on LAI-13's local unpushed branches, see B14). | LAI-13 | owner and legal | Not started |
 | B8 | No production-safe humanoid: Ada and Bo are local only (ADR-098); Finn undelivered; the six avatars need original or verified-CC0 assets (brief on `main`, #645). | owner | LAI-14 | Waiting for the owner |
-| B9 | Calendar-dependent tests: two analytics tests broke on 2026-12-31 (fixed, #666). ISO-string date fixtures in other apps (for example assets acquisition and licence dates) were not scanned. | LAI-11 or LAI-14 | | Open follow-up |
+| B9 | Calendar-dependent tests: two analytics tests broke on 2026-12-31 (fixed, #666). The same hardcoded-date-vs-real-clock-window pattern was scanned across assets, scoring, jobs, ai and users tests (all found safe — historical facts or explicit `now`/`as_of` injection) and two sibling analytics files still carrying #666's pre-fix constants were found and fixed. Draft PR #708 (not yet merged; needs review by an agent other than its author, Agent 6/LAI-14). | LAI-14 | LAI-12 (review) | Fix drafted, awaiting review and merge |
 | B10 | Deploy gate variables unconfirmed (`LAI_DEPLOY_ENABLED`, `LAI_DEV_NATIVE_ENABLED`): an agent cannot read them. | owner | | Owner to confirm |
-| B11 | 23 open draft PRs, 212 to 1444 commits behind `main`: their green CI is on an old base. | each author | LAI-14 | Merge `main` into each head, re-read CI (section 5) |
+| B11 | **Corrected 2027-01-02** (was "23 open draft PRs, 212 to 1444 commits behind"): `gh pr list` today shows **5** open PRs — #656 (338 behind `main`, waiting on LAI-13's new head), #708, #709, #710, #711 (all within a handful of commits of `main`). #707 merged (the owner's "Merge 707", `fd884102`) since the count of 23 was written; the ten-stale-drafts closure from the 2027-01-01 version and further closures since then account for the rest. | each author | LAI-14 | Mostly resolved; #656 is the one PR still meaningfully behind |
 | B12 | MLI has no browser-level check and no production lighthouse model or licence evidence; `lastCheckpointId` on `PATCH world-state/` validates only the `<a>:<b>` shape (pre-existing). | LAI-10, LAI-13, owner | LAI-14 | Open (owner supplies the model) |
 | B13 | Child sign-in release switch `LAI_CHILD_SIGN_IN_PRODUCTION_RELEASED` is not on `main`; child sign-in is held off by configuration only (`LAI_CHILD_IDENTITY_PROVIDER` default `disabled`, `base.py:711`; `production.py:145`). The switch exists only on LAI-13's local unpushed branch `feature/lai-13-child-sign-in-release-switch`. | LAI-13 (needs its user's push authorization) | LAI-14 | Open: release blocker candidate |
 | B14 | Owner decision 2026-12-30, child password minimum 15 characters, is not enforced: `PASSWORD_MIN_LENGTH = 8` (`child_auth.py:78`). Fix is on LAI-13's local unpushed branch `feature/lai-13-child-password-min-15`. Other LAI-13 local work is also unpushed: the AU08 message and test fixes, the Privacy Policy page and the consent wording M1 to M8. | LAI-13 (needs its user's push authorization) | LAI-14 | Open: release blocker candidate |
@@ -192,7 +192,8 @@ Ready to merge flags (section 5a, 5b) are not decisions; these are:
 3. DS9 is unflagged in `main`, so any deployment turns it on.
 4. Privacy and legal review is outside engineering control and gates child sign-in.
 5. CI flakiness (Docker pull) and date-dependent tests can turn `main` red without a code defect; real-device (GPU, tablet) behaviour is unproven.
-6. Draft PR sprawl (23 open drafts on 2027-01-01, all behind `main`) obscures what is live and leaves their CI on an old base; see section 5 for the merge and closure proposals.
+6. **Corrected 2027-01-02:** the 23-open-draft sprawl noted on 2027-01-01 has substantially
+   cleared — only 5 are open now (B11), one of them (#656) still meaningfully behind `main`.
 
 ## 10. Next actions
 
@@ -210,3 +211,4 @@ Ready to merge flags (section 5a, 5b) are not decisions; these are:
 | 2026-12-31 | Second version against `main` `722e48f1`: merges since #624, open PR table by readiness, blockers B1 to B10. |
 | 2027-01-01 | Third version against `main` `dc4c2f21`: MLI row and merges, 23 open PRs re-read at their heads (section 5), CAE and DS9 rows re-traced (flag lines `base.py:510`, `749`, `762`, `758`), B1 root cause, B3, B11, B12; section 5d replaced (ten stale drafts are closed). |
 | 2027-01-01 | Third version, auth row: the child sign-in release switch and the 15-character minimum are not on `main`; blockers B13 and B14 added. |
+| 2027-01-02 | Small refresh: B9 closed to "fix drafted" (#708); B11 and risk 6 corrected — open drafts fell from 23 to 5 after #707 merged into the realm-adoption integration branch (`fd884102`) and earlier closures; #656 is now the one PR still meaningfully behind `main`. |
