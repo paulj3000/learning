@@ -105,9 +105,9 @@ grades those kinds.
      |
 (1) #707 (movement/OIE/checkpoint audit) ---- no dependency, ready now
      |
-(2) EML mechanic-kind confirmation (LAI-11) -- blocks (3)
+(2) EML mechanic-kind confirmation (LAI-11) -- DONE, 2027-01-01 (R1 resolved, all kinds registered)
      |
-(3) Firepeak WSE/ALE test-parity PR (new) ---- depends on (2)
+(3) Firepeak WSE/ALE test-parity PR (new) ---- unblocked, ready to start
      |
 (4) North Pole test-parity PR (new, deferred) - depends on (3) landing + holding
      |
@@ -163,7 +163,7 @@ imprecise reference to the 2026-12-13 parking date) — this plan does not propo
 
 | Id | Item | Owner of fix | State |
 |---|---|---|---|
-| R1 | EML mechanic-kind coverage for `VALVE_SEQUENCE`/`OBSERVE_FEATURES`/`PLACE_PLATFORMS` (Firepeak) and North Pole's kinds is unconfirmed | LAI-11 | Blocks step (3) of the plan |
+| R1 | EML mechanic-kind coverage for Firepeak/North Pole | LAI-11 | **Resolved, 2027-01-01.** Agent 3 confirmed all seven named kinds (`VALVE_SEQUENCE`, `OBSERVE_FEATURES`, `PLACE_PLATFORMS`, `COLLECT_OBJECT`, `RETURN_TO_NPC` for Firepeak; `CHOOSE_ANSWER`, `ORDER_SEQUENCE` for North Pole) are registered in `mechanics.py`'s `PUZZLE_LIBRARY` and valid for every age band (the registry doesn't gate by band; content gaps like Firepeak's missing Sprouts content are an authoring decision, not a registry limit). One related finding, not a new blocker: `select.py:205`'s `_mechanic()` catches `LookupError` and returns `None` silently with no coded reason — worth a follow-up to give that an explicit reason code before anything depends on distinguishing "no mechanic" from "flag off," but it doesn't block step (3). **Step (2) is done; step (3) is unblocked.** |
 | R2 | WSE `region_state` shape may not generalize cleanly from Cove's chest model to Firepeak/North Pole's puzzle-kind variety (e.g. `VALVE_SEQUENCE` partial progress) | LAI-10 | Design check needed before (3)/(4) |
 | R3 | No per-realm flag granularity for WSE/DAD/EML/ALE; one flag flips all three realms at once, no canary path | owner | Open decision, not a code blocker for Phase 1's test-only scope |
 | R4 | Firepeak Heart unlock has two sources of truth (QPE prerequisite, `FIREPEAK_VOLCANO_AWAKENED` world-change); not shown to always agree | LAI-12 | Flagged, not yet a reproduced defect |
