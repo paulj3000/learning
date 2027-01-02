@@ -1,9 +1,10 @@
 """LAE signal handler tests: SkillEvidence save triggers history entry update (ADR-095)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
+from apps.analytics import services
 from apps.analytics.models import LearningHistoryEntry
 from apps.catalog.models import ContentRelease, LearningObjective
 from apps.education.models import SkillEvidence
@@ -11,8 +12,10 @@ from apps.game_sessions.models import AdventureSession, Correctness, SessionKind
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
-AT_A = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
-DAY_A = date(2026, 12, 1)
+# Relative to today, never a calendar date (see test_services.py and #666): a fixed date can
+# fall out of a days-back window as the calendar moves on.
+DAY_A = services._utc_today() - timedelta(days=5)
+AT_A = datetime.combine(DAY_A, time(10, 0), tzinfo=UTC)
 
 
 @pytest.fixture
