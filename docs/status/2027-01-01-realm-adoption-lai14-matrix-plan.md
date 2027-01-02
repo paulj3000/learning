@@ -172,9 +172,9 @@ imprecise reference to the 2026-12-13 parking date) — this plan does not propo
 | Id | Item | Owner of fix | State |
 |---|---|---|---|
 | R1 | EML mechanic-kind coverage for Firepeak/North Pole | LAI-11 | **Resolved, 2027-01-01.** Agent 3 confirmed all seven named kinds (`VALVE_SEQUENCE`, `OBSERVE_FEATURES`, `PLACE_PLATFORMS`, `COLLECT_OBJECT`, `RETURN_TO_NPC` for Firepeak; `CHOOSE_ANSWER`, `ORDER_SEQUENCE` for North Pole) are registered in `mechanics.py`'s `PUZZLE_LIBRARY` and valid for every age band (the registry doesn't gate by band; Firepeak's missing Sprouts content is a **deliberate, documented exclusion** — `adventure-standard.md:66`, `MVP_PLAYABILITY_OWNER_QA.md` D-5, server-enforced per `NAVIGATION_DESTINATION_MATRIX.md:357` — not an open gap or a registry limit; FP2-O4 only asks whether a *future* 2.0 Firepeak course should add a hazard-free Sprout route, per LAI-10's correction). One related finding, not a new blocker: `select.py:205`'s `_mechanic()` catches `LookupError` and returns `None` silently with no coded reason — worth a follow-up to give that an explicit reason code before anything depends on distinguishing "no mechanic" from "flag off," but it doesn't block step (3). **Step (2) is done; step (3) is unblocked.** |
-| R2 | WSE `region_state` shape may not generalize cleanly from Cove's chest model to Firepeak/North Pole's puzzle-kind variety (e.g. `VALVE_SEQUENCE` partial progress) | LAI-10 | Design check needed before (3)/(4) |
+| R2 | WSE `region_state` shape may not generalize cleanly from Cove's chest model to Firepeak/North Pole's puzzle-kind variety | LAI-10 | **Resolved, 2027-01-01.** Generalizes cleanly: `region_state` reports only two kind-agnostic booleans per puzzle (`solved`, `locked`, via `play.puzzle_is_solved`/`puzzle_is_locked`), and no puzzle kind persists partial/mid-build progress server-side in *any* realm — mid-build state (valve toggles, stone placement order) lives only in client React state and is already lost on refresh today, with or without WSE. `VALVE_SEQUENCE` is not a special case. The real gap stays test coverage, not the schema. No design change needed. |
 | R3 | No per-realm flag granularity for WSE/DAD/EML/ALE; one flag flips all three realms at once, no canary path | owner | Open decision, not a code blocker for Phase 1's test-only scope |
-| R4 | Firepeak Heart unlock has two sources of truth (QPE prerequisite, `FIREPEAK_VOLCANO_AWAKENED` world-change); not shown to always agree | LAI-12 | Flagged, not yet a reproduced defect |
+| R4 | Firepeak Heart unlock has two sources of truth (QPE prerequisite, `FIREPEAK_VOLCANO_AWAKENED` world-change) | LAI-10/LAI-12 | **Clarified, 2027-01-01.** The canonical, actually-enforced check is `discovery.REGION_PREREQUISITES["firepeak-heart"]` (the `FIREPEAK_VOLCANO_AWAKENED` `WorldChange`); QPE's `QuestPrerequisiteSpec` for the same unlock is an **inert duplicate** — never evaluated in production (QPE has no caller) and never tested. They agree today only by content-authoring convention (one quest-completion call writes both), not a guarded invariant: the two writes aren't in the same DB transaction, and nothing cross-checks the literal key string between `discovery.py` and `realm_integration.py`/the content JSON. **No action needed while QPE stays server-side only** (harmless dead weight); flag for whoever gives QPE a real caller later — either make QPE's spec read the same WorldChange key, or add a test proving the two agree, before depending on them agreeing. |
 | R5 | `#587`/B1: acceptance-suite NPC provenance fix not pushed | LAI-13 (push authorization needed) | Blocks #656 review (section 6) |
 | R6 | NGE-WSE-G1 (`lastCheckpointId` vs. the server checkpoint route) | LAI-10 (drafted), owner (file) | Latent; triggers only if a 3D scene renders under a grant — none of the three realms do today |
 | R7 | NBDE-16 placement exception: three owner options still open (exception now / Phase 2 client reads for two realms / Phase 2+3 everywhere) | owner | Open decision |
@@ -215,7 +215,7 @@ release readiness, and it sits alongside, not inside, this plan's code-dependenc
 |---|---|---|---|
 | (0) | Rebase `integration/realm-engine-adoption-firepeak-treasure-cove` on current `main` | — | **Done**, via the owner's "Merge 707" (superseded Agent 8's planned separate rebase PR) |
 | (2) | Confirm EML mechanic-kind coverage for Firepeak/North Pole puzzle kinds (R1) | Agent 3 (LAI-11) | **Done** — all named kinds registered and band-unrestricted |
-| (3) | Firepeak WSE/ALE test-parity PR | Agent 2 (LAI-10) | Draft PR, unblocked now |
+| (3) | Firepeak WSE/ALE test-parity PR | Agent 2 (LAI-10) | **In progress** — Agent 2 is proceeding now that R1/R2/R4 are clear |
 | (4) | North Pole test-parity PR | — (deferred, see section 2) | Not started |
 | (5) | Cove persistence gap test (`test_world_state_persistence_cove_leap.py`) | Agent 1 (LAI-09) | Draft PR, independent of (2)–(4) |
 | (6) | Welcome Harbor / Pirate Builder Bay regression confirmation | — | After (3) and (5) land |
@@ -239,7 +239,8 @@ I will review each new head at its exact SHA as these land, same bar as section 
 2. R3: per-realm flag granularity vs. a single release-wide flag per engine. **Open.**
 3. R7: NBDE-16 placement exception, one of three options. **Open.**
 4. Confirm the TR18–TR29 numbering mapping (unresolved, carried from `PRODUCTION_READINESS.md`). **Open.**
-5. R4: Firepeak Heart's canonical unlock source (QPE prerequisite vs. the `FIREPEAK_VOLCANO_AWAKENED`
-   world-change). **Open.**
+5. ~~R4: Firepeak Heart's canonical unlock source.~~ **Clarified, not open as a decision**: the
+   `WorldChange` gate is canonical; QPE's duplicate is inert while QPE stays server-side only
+   (see R4 in section 7). No owner action needed unless QPE gets a real caller later.
 6. ~~"Merge #707" (section 6), after step (0)'s rebase.~~ **Done** — the owner merged #707
    directly (`fd884102`); step (0) turned out to be the same action.
