@@ -154,8 +154,10 @@ Ranking (lowest risk first):
 ## 6. NGE independence (package 5 input)
 
 - Flags in `base.py` default off. `apps/game_sessions/tests/test_nge_flag_off_defaults.py` (5
-  tests) asserts the WSE, ALE, EML, DAD and DAD-AI-selection defaults. No test yet covers
-  `LAI_SCORING_ENABLED`, `LAI_CAE_ENABLED` or `LAI_AI_ADVENTURE_*`.
+  tests) asserts the WSE, ALE, EML, DAD and DAD-AI-selection defaults; `#639` (merged) closed the
+  gap this section once noted by adding `LAI_SCORING_ENABLED`, `LAI_CAE_ENABLED` and
+  `LAI_AI_ADVENTURE_*` to `apps/core/tests/test_ds9_production_independence.py`'s own defaults
+  check.
 - Non-NGE production code that references NGE modules, as found by the tripwire test in #639 (absolute
   imports and dotted-path strings): `quests/dad/ports.py` reaches `apps.game_sessions.wse`,
   `apps.education.ale` and `apps.regions.mechanics` by lazy dotted-path string (DAD routes 404 while
