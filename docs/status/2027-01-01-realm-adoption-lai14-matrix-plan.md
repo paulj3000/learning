@@ -1,7 +1,12 @@
 # Realm engine adoption: matrix, dependency-ordered plan (LAI-14, 2027-01-01)
 
-- **Status:** Draft plan for owner review. Nothing here authorizes code, a merge, a flag change or
-  a deployment. No card was moved, no flag was changed, nothing was deployed.
+- **Status:** Draft, relayed through the manager session as **owner-approved for sequencing only**:
+  this plan's dependency order (section 4) and the North Pole deferral (section 2) are approved.
+  Everything else stays an open owner decision (section 9): R3 flag granularity, R7 NBDE-16
+  placement, TR18–TR29 numbering, the Firepeak Heart canonical-unlock question (R4), and
+  "Merge #707" itself. Nothing here authorizes a merge, a flag change or a deployment; no card was
+  moved, no flag was changed, nothing was deployed. #711 (this PR) stays draft until the owner
+  says "Merge 711."
 - **Written against:** `main` `08148dd9`; the integration branch
   `integration/realm-engine-adoption-firepeak-treasure-cove` at `83453667` (85 commits behind
   `main`, 8 ahead; `git merge-tree` against `main` shows no conflict markers).
@@ -36,6 +41,11 @@ all three; what's missing for Firepeak and North Pole is realm-specific **test c
 engine code. DAD, OIE and LWE have no authored use in Firepeak or North Pole today, so under the
 "adopt only where a genuine authored use exists" rule, none of the three needs new code there this
 phase. QPE is out of scope by the owner's standing rule (server-side only).
+
+**Provenance of this table, explicitly:** every cell above is `[reported]` — relayed from LAI-09,
+LAI-10 or LAI-12's own sections, not independently re-run by me against the code. The only rows in
+this document I ran myself are sections 5 and 6 (marked `[verified]`). Treat this matrix as a
+synthesis of others' audits, not a second independent audit.
 
 ## 2. North Pole applicability decision — recommend: defer
 
@@ -131,20 +141,23 @@ They stay exactly where `dc-reconciliation-2027-01-01.md` placed them.
 
 ## 6. Open PRs — exact-head review **[verified, LAI-14, `gh pr list`/`gh pr view`/`gh pr checks` today]**
 
-Six PRs are open right now (besides this plan's own PR): this section covers all of them, as the
-manager asked, including the two I authored myself (#708, #709 is LAI-13's, not mine — see below).
+Six PRs are open right now, this plan's own (#711) included: this section covers all of them, as
+the manager asked, including the two I authored myself (#708 and #711; #709 and #710 are not
+mine — see below).
 
 | PR | Author | Head | Base | CI | My read |
 |---|---|---|---|---|---|
-| **#707** `docs/REA-lai11-movement-interaction-checkpoint` | LAI-11 | `e1fb081e`, 0 behind `main` | integration branch | All 3 jobs green on this exact head | Docs-only (movement/OIE/checkpoint audit + the NGE-WSE-G1 ticket text). Clean `merge-tree` against `main`. **Recommend: ready for the owner's "Merge #707."** No code risk. |
+| **#707** `docs/REA-lai11-movement-interaction-checkpoint` | LAI-11 | `e1fb081e`, 0 behind `main` | **integration branch (85 behind `main`)**, not `main` | All 3 jobs green on this exact head | Docs-only (movement/OIE/checkpoint audit + the NGE-WSE-G1 ticket text). Clean `merge-tree` against `main` despite the stale base. **Recommend: ready for the owner's "Merge #707," but only after step (0) of section 4 (rebasing the integration branch on current `main`) — merging onto a base 85 commits stale first is the wrong order even though the content itself is clean.** No code risk either way. |
 | **#656** `fix/npc-1-admin-spec-provenance` | LAI-13 | `e6f7438f`, 338 behind `main` | `main` | 3 jobs green, but on the **stale base** — not current evidence | **Not ready.** Root cause understood (the NPC route correctly 404s a locked secret Place), but the test-side fix (fixture Place `clockwork-harbor`, a locked-child-still-404s assertion) is prepared locally by LAI-13 and **not pushed**. Per the owner's relayed instruction: review only the new head once pushed — Fossil Ridge's lock behavior, the acceptance-test fix, licensing regression coverage, 3 green CI on that head, remaining acceptance failures. **No merge recommendation until that happens.** |
-| **#708** `test(analytics): B9 — fix calendar-drift fixtures` | **Me (this session, Agent 6/LAI-14)** | `f858a7bd` | `main` | Pending (just opened) | **Authored by me; not a duplicate.** `PRODUCTION_READINESS.md`'s B9 item asked to scan other apps' ISO-date fixtures for the same calendar-drift pattern #666 fixed in analytics; this *is* that scan (assets/scoring/jobs/ai/users all checked and found safe) plus the one live fix found (`test_api.py`, `test_signals.py` still had #666's pre-fix constants). This closes B9 rather than duplicating it. Self-review would be a conflict of interest — flagging for another agent or the owner to confirm before merge, same bar as anyone else's PR. |
+| **#708** `test(analytics): B9 — fix calendar-drift fixtures` | **Me (this session, Agent 6/LAI-14)** | `f858a7bd` | `main` | Pending (just opened) | **Authored by me; not a duplicate.** `PRODUCTION_READINESS.md`'s B9 item asked to scan other apps' ISO-date fixtures for the same calendar-drift pattern #666 fixed in analytics; this *is* that scan (assets/scoring/jobs/ai/users all checked and found safe) plus the one live fix found (`test_api.py`, `test_signals.py` still had #666's pre-fix constants). This closes B9 rather than duplicating it. **Self-review is a conflict of interest: per the manager, Agent 4 (LAI-12) must review this exact head before any merge word, not me.** |
 | **#709** `docs: correct stale branch/merge references from LAI-13 Owner QA shard follow-ups` | LAI-13 (Agent 5) | `ccd3ffd0` | `main` | Pending (just opened) | **Not a duplicate of the 2027-01-01 DC reconciliation doc.** Different scope: it closes out three specific stale-reference items (1, 2, 4) flagged in the earlier 2026-12-20 `docs/status/oqa-shards/lai-13.md` shard — a deleted-branch reference in a QA guide and two "not merged" notes for Lambda processing work PR #71 already merged. It deliberately defers item 3 (Trello description text) until I verify those closures, which is still open on my side. Docs-only, no code/test/AWS change. No objection on content; awaiting its own CI. |
-| **#710** `docs: LAI-15 QA packages draft` | LAI-15 (Agent 7) | `394ddcb3` | `main` | Pending (just opened) | Input this plan already cites in section 8. Docs-only. No objection on content; awaiting its own CI. |
+| **#710** `docs: LAI-15 QA packages draft` | LAI-15 (Agent 7) | `394ddcb3` | `main` | Pending (just opened) | Input this plan now folds in (section 8a). Docs-only. No objection on content; awaiting its own CI. |
+| **#711** `docs(realm-adoption): LAI-14 matrix and dependency-ordered plan` | Me (this agent) | current head | integration branch | Pending (just opened) | This PR. Stays draft until the owner says "Merge 711." |
 
-`#660` (QPE journal retirement) and `#384` (platform-motion engine hosting) are both **closed**,
-per the owner's 2027-01-01 and 2026-12-13 rulings respectively; this plan does not propose
-reopening either.
+`#660` (QPE journal retirement) is **closed** per the owner's 2027-01-01 ruling. `#384`
+(platform-motion engine hosting) was **parked** post-release by manager ruling on 2026-12-13 and
+formally **closed on 2027-01-01T21:21:33Z** on the owner's word (corrected from an earlier,
+imprecise reference to the 2026-12-13 parking date) — this plan does not propose reopening either.
 
 ## 7. Blockers and open risks
 
@@ -160,26 +173,64 @@ reopening either.
 | R8 | No call-count/latency budget exists for the NPC → WSE → DAD → EML/ALE chain if wiring ever turns `talk_to_npc` into a multi-hop round trip; worst case is North Pole (10 NPCs, 9-quest chain, 27 puzzles) | owner (decision), LAI-16 (measurement) | Not a Phase 1 blocker since DAD/OIE stay unwired this phase, but should gate any future wiring decision |
 | R9 | EML `report_*` would double-write evidence alongside legacy grading (`play.py`/`puzzles.grade`) if ever turned on without retiring or guarding legacy grading | owner | Not a Phase 1 blocker (EML stays observation-only, flag off) |
 
-## 8. Gaps in this version
+## 8. Terminology correction, and QA packages (folded in from #710)
+
+**Terminology (adopt going forward):** Treasure Cove is a **sub-region of Pirate Builder Bay**
+(Island → Pirate Builder Bay → Treasure Cove), not a separate realm alongside it. Sections 1–7
+above use "realm" loosely for Treasure Cove, Firepeak and North Pole together with Pirate Builder
+Bay; read it as "target area" per the owner's priority list, not as a claim that Treasure Cove and
+Pirate Builder Bay are siblings.
+
+**QA packages, by area** (from LAI-15's draft PR #710, `docs/status/2027-01-01-lai-15-qa-packages-draft.md`,
+commit `394ddcb3`, base `main` `08148dd9` — `[reported]`, not re-verified by me):
+
+| # | Package | Steps defined | Result | SHA-pinned | Biggest gap |
+|---|---|---|---|---|---|
+| 1 | Treasure Cove | TR01–29 | TR01–16 PASS 2026-12-26; TR17 FAILED → fixed #594 | No | TR17 retest; TR18–29 never run |
+| 2 | Firepeak | F-E1–7 | Prepared, not executed; E07 FAILED 2026-12-14 @ `fae774bd`, fix #493 merged, owner-unverified | No | Whole F-E1–7 list unexecuted |
+| 3 | North Pole | N1–8 | Prepared, not executed, nothing recorded | No | Entire list; confirm region-catalog PR #110 is in the tested build |
+| 4 | Welcome Harbor / Pirate Builder Bay | HBR-01–07 | PB01/02/08 FAILED 2026-12-17/18; WH01–08 "PASS" 2026-12-17 but card #264 says that pass is itself unconfirmed | No | Every HBR row needs a fresh SHA-pinned run |
+| 5 | Storykeeper Castle | — | Only automated nav-reachability (X3–5); no real Owner QA row exists | No | Entire manual pass |
+| 6 | Pirate's Leap (inside Treasure Cove) | TR17–29 | Fully specified, TR18–29 written from code, never browser/device tested | No | Browser/device run |
+| 7 | Child sign-in | AU01–15 | AU02–07/09–15 "PASS" 2026-12-25, no SHA; AU08 FAILED, cause unknown | No | AU08 cause; also the 15-char password minimum and the prod-release switch exist only on LAI-13's local unpushed branch |
+| 8 | My Living Island | MLI-QA01–12 | Checklist itself says no browser step has ever run | No | Browser run; owner must also supply the production lighthouse asset + licence |
+| 9 | New engine baseline (NGE ALE/WSE/EML/DAD) | Pass A/B/C | Baseline `d0de17e4`, nothing recorded | Partial | No engine adopted on `main` yet; live work is this integration branch, docs-only so far |
+
+**Cross-cutting (LAI-15's headline, and this plan's too):** no Playwright/browser/device run backs
+any of the 9 packages yet — that single gap, not any one package, is the largest item feeding
+release readiness, and it sits alongside, not inside, this plan's code-dependency chain
+(section 4): none of steps (0)–(6) there produce a browser/device run by themselves.
+
+## 9. Task owners (per the owner-approved sequencing)
+
+| Step (section 4) | Task | Owner | Form |
+|---|---|---|---|
+| (0) | Rebase `integration/realm-engine-adoption-firepeak-treasure-cove` on current `main` | Agent 8 (LAI-16) | Direct push to the integration branch (no PR needed for a rebase of a branch they don't exclusively own — coordinate before pushing) |
+| (2) | Confirm EML mechanic-kind coverage for Firepeak/North Pole puzzle kinds (R1) | Agent 3 (LAI-11) | Finding, posted back to this thread; code only if a gap is found |
+| (3) | Firepeak WSE/ALE test-parity PR | Agent 2 (LAI-10) | Draft PR, depends on (2) clearing |
+| (4) | North Pole test-parity PR | — (deferred, see section 2) | Not started |
+| (5) | Cove persistence gap test (`test_world_state_persistence_cove_leap.py`) | Agent 1 (LAI-09) | Draft PR, independent of (2)–(4) |
+| (6) | Welcome Harbor / Pirate Builder Bay regression confirmation | — | After (3) and (5) land |
+
+I will review each new head at its exact SHA as these land, same bar as section 6.
+
+## 10. Gaps in this version
 
 - **LAI-13's security/auth/deployment section** was not received as of this version.
-- **LAI-15's QA-package draft landed as draft PR #710** (`docs/status/2027-01-01-lai-15-qa-packages-draft.md`,
-  commit `394ddcb3`, base `main` `08148dd9`) after this plan was drafted; it is not yet folded in
-  here. Headline: 9 QA packages, none backed by a Playwright/browser/device run yet — that gap,
-  not any one package, is the largest single item feeding release readiness. It also corrects
-  terminology this plan should adopt: **Treasure Cove is a sub-region of Pirate Builder Bay**
-  (Island → Pirate Builder Bay → Treasure Cove), not a separate realm alongside it. A later
-  version of this plan should fold #710's package table in directly rather than restating it.
 - TR17–TR29 numbering remains unresolved (the owner's original numbering is not recorded in the
   repository or a readable Trello comment on #111/#222/#589) — carried forward as an open owner
   decision, not resolved here.
 - This plan does not itself open, rebase, or push any new code branch for steps (2)–(6) of
-  section 4; those remain to be built once the owner approves this plan.
+  section 4; those are now assigned (section 9) and remain to be built.
 
-## 9. Outstanding owner decisions (this plan's own list, supersedes nothing in `PRODUCTION_READINESS.md`)
+## 11. Outstanding owner decisions (this plan's own list, supersedes nothing in `PRODUCTION_READINESS.md`)
 
-1. Approve or amend this plan's sequencing (section 4) and the North Pole deferral (section 2).
-2. R3: per-realm flag granularity vs. a single release-wide flag per engine.
-3. R7: NBDE-16 placement exception, one of three options.
-4. Confirm the TR18–TR29 numbering mapping (unresolved, carried from `PRODUCTION_READINESS.md`).
-5. Merge #707 (section 6) once the owner reviews this plan; hold #656 until LAI-13 pushes.
+1. ~~Approve or amend this plan's sequencing (section 4) and the North Pole deferral (section 2).~~
+   **Approved** (relayed through the manager session): sequencing and the North Pole deferral only;
+   not a merge, flag or deployment approval.
+2. R3: per-realm flag granularity vs. a single release-wide flag per engine. **Open.**
+3. R7: NBDE-16 placement exception, one of three options. **Open.**
+4. Confirm the TR18–TR29 numbering mapping (unresolved, carried from `PRODUCTION_READINESS.md`). **Open.**
+5. R4: Firepeak Heart's canonical unlock source (QPE prerequisite vs. the `FIREPEAK_VOLCANO_AWAKENED`
+   world-change). **Open.**
+6. "Merge #707" (section 6), after step (0)'s rebase. **Open.**
