@@ -5,7 +5,7 @@ Covers: child-scoped access, cross-family rejection, response shape, empty state
 Requires PostgreSQL.
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
@@ -15,8 +15,10 @@ from apps.catalog.models import ContentRelease, LearningObjective
 
 pytestmark = [pytest.mark.postgres, pytest.mark.django_db]
 
-DAY_A = date(2026, 12, 1)
-AT_A = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+# Relative to today, never a calendar date (see test_services.py and #666): a fixed date can
+# fall out of a days-back window as the calendar moves on.
+DAY_A = services._utc_today() - timedelta(days=5)
+AT_A = datetime.combine(DAY_A, time(10, 0), tzinfo=UTC)
 
 
 def subject_summary_url(child):
