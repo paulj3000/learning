@@ -119,7 +119,7 @@ grades those kinds.
      |
 (4) North Pole test-parity PR (new, deferred) - depends on (3) landing + holding
      |
-(5) Cove persistence gap test (LAI-09's spec) - independent, can run parallel to (2)-(4)
+(5) Cove persistence gap test (LAI-09's spec) - DRAFT PR #713, head f649c8b1, CI pending
      |
 (6) Welcome Harbor / Pirate Builder Bay regression confirmation -- depends on (3),(5) landing
      (confirm flag-off byte-identical still holds; no new code expected)
@@ -149,9 +149,10 @@ They stay exactly where `dc-reconciliation-2027-01-01.md` placed them.
 
 ## 6. Open PRs — exact-head review **[verified, LAI-14, `gh pr list`/`gh pr view`/`gh pr checks` today]**
 
-Six PRs are open right now, this plan's own (#711) included: this section covers all of them, as
-the manager asked, including the two I authored myself (#708 and #711; #709 and #710 are not
-mine — see below).
+**Growing as the phase proceeds** — seven PRs are open as of this version (#656, #708–#713), up
+from six earlier in this document's history as new task PRs land; re-read `gh pr list` before
+relying on this count. This section covers all of them, including the three I authored myself
+(#708, #711, #712; #709, #710 and #713 are not mine — see below).
 
 | PR | Author | Head | Base | CI | My read |
 |---|---|---|---|---|---|
@@ -161,6 +162,8 @@ mine — see below).
 | **#709** `docs: correct stale branch/merge references from LAI-13 Owner QA shard follow-ups` | LAI-13 (Agent 5) | `ccd3ffd0` | `main` | Pending (just opened) | **Not a duplicate of the 2027-01-01 DC reconciliation doc.** Different scope: it closes out three specific stale-reference items (1, 2, 4) flagged in the earlier 2026-12-20 `docs/status/oqa-shards/lai-13.md` shard — a deleted-branch reference in a QA guide and two "not merged" notes for Lambda processing work PR #71 already merged. It deliberately defers item 3 (Trello description text) until I verify those closures, which is still open on my side. Docs-only, no code/test/AWS change. No objection on content; awaiting its own CI. |
 | **#710** `docs: LAI-15 QA packages draft` | LAI-15 (Agent 7) | `394ddcb3` | `main` | Pending (just opened) | Input this plan now folds in (section 8a). Docs-only. No objection on content; awaiting its own CI. |
 | **#711** `docs(realm-adoption): LAI-14 matrix and dependency-ordered plan` | Me (this agent) | current head | integration branch | Pending (just opened) | This PR. Stays draft until the owner says "Merge 711." |
+| **#712** `docs(status): PRODUCTION_READINESS refresh` | Me (this agent) | current head | `main` | Pending (just opened) | B9/B11/risk-6 corrections (section on `PRODUCTION_READINESS.md`). Self-review conflict, same as #708 — needs another agent's review before any merge word. |
+| **#713** `test(LAI-09): Cove chest and Pirate's Leap bridge persist refresh/relogin/switch` | LAI-09 (Agent 1) | `f649c8b1` | `main` | Pending (just opened) | **Verified**: one file, 162 lines (`lai/apps/game_sessions/tests/test_world_state_persistence_cove_leap.py`), no engine or client code touched. Plan step (5) (section 4/9). Author-reported: 3 passed on own DB, 3745 passed/2 skipped on a flag-off regression sweep, ruff clean — not independently re-run by me. |
 
 `#660` (QPE journal retirement) is **closed** per the owner's 2027-01-01 ruling. `#384`
 (platform-motion engine hosting) was **parked** post-release by manager ruling on 2026-12-13 and
@@ -217,7 +220,7 @@ release readiness, and it sits alongside, not inside, this plan's code-dependenc
 | (2) | Confirm EML mechanic-kind coverage for Firepeak/North Pole puzzle kinds (R1) | Agent 3 (LAI-11) | **Done** — all named kinds registered and band-unrestricted |
 | (3) | Firepeak WSE/ALE test-parity PR | Agent 2 (LAI-10) | **In progress** — Agent 2 is proceeding now that R1/R2/R4 are clear |
 | (4) | North Pole test-parity PR | — (deferred, see section 2) | Not started |
-| (5) | Cove persistence gap test (`test_world_state_persistence_cove_leap.py`) | Agent 1 (LAI-09) | Draft PR, independent of (2)–(4) |
+| (5) | Cove persistence gap test (`test_world_state_persistence_cove_leap.py`) | Agent 1 (LAI-09) | **Draft PR #713** (head `f649c8b1`, verified: 1 file, 162 lines, `main` base). 3 tests, author-reported 3 passed on own DB plus a 3745-passed flag-off regression sweep; ruff clean. CI pending as of this version. |
 | (6) | Welcome Harbor / Pirate Builder Bay regression confirmation | — | After (3) and (5) land |
 
 I will review each new head at its exact SHA as these land, same bar as section 6.
@@ -227,7 +230,12 @@ I will review each new head at its exact SHA as these land, same bar as section 
 - **LAI-13's security/auth/deployment section** was not received as of this version.
 - TR17–TR29 numbering remains unresolved (the owner's original numbering is not recorded in the
   repository or a readable Trello comment on #111/#222/#589) — carried forward as an open owner
-  decision, not resolved here.
+  decision, not resolved here. **Do not reopen #654** (the TR17–TR29 procedures PR): per LAI-09,
+  the owner already approved its content at head `e7438064` and explicitly declined to merge it
+  standalone, asking instead that it be folded into the consolidated Owner QA document (which
+  already happened: `docs/qa/OWNER_QA_RELEASE_CONSOLIDATED_2027-01.md`, Session C). Pull any
+  remaining text from the commit directly if needed, not by resurrecting the branch — it is now
+  342+ commits behind `main`.
 - This plan does not itself open, rebase, or push any new code branch for steps (2)–(6) of
   section 4; those are now assigned (section 9) and remain to be built.
 
